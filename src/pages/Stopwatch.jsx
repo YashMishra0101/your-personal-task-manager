@@ -82,6 +82,7 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
   const elapsed = computeElapsed(entry);
   const isRunning = entry.status === "running";
   const isPaused = entry.status === "paused";
+  const isReady = isPaused && entry.accumulatedMs === 0 && entry.laps?.length === 0;
   const isStopped = entry.status === "stopped";
 
   useEffect(() => {
@@ -113,9 +114,15 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
   const isNotCompletedOutcome = isStopped && entry.outcome === "not_completed";
 
   const statusConfig = {
+    ready: {
+      dot: "bg-muted-foreground",
+      text: "text-muted-foreground",
+      bg: "bg-muted",
+      label: "Ready",
+    },
     running: {
       dot: "bg-green-500",
-      text: "text-green-600 dark:text-green-400",
+      text: "text-success",
       bg: "bg-green-50 dark:bg-green-500/10",
       label: "Running",
       pulse: true,
@@ -123,7 +130,7 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
     },
     paused: {
       dot: "bg-yellow-500",
-      text: "text-yellow-600 dark:text-yellow-400",
+      text: "text-warning",
       bg: "bg-yellow-50 dark:bg-yellow-500/10",
       label: "Paused",
       pulse: false,
@@ -131,7 +138,7 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
     },
     completed: {
       dot: "bg-emerald-500",
-      text: "text-emerald-700 dark:text-emerald-400",
+      text: "text-success",
       bg: "bg-emerald-500/10 border border-emerald-500/20",
       label: "Task Completed",
       pulse: false,
@@ -139,7 +146,7 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
     },
     not_completed: {
       dot: "bg-red-500",
-      text: "text-red-600 dark:text-red-400",
+      text: "text-danger",
       bg: "bg-red-500/10 border border-red-500/20",
       label: "Not Completed",
       pulse: false,
@@ -161,7 +168,7 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
       : isNotCompletedOutcome
       ? "not_completed"
       : "stopped"
-    : entry.status;
+    : isReady ? "ready" : entry.status;
 
   const status = statusConfig[statusKey] || statusConfig.stopped;
   const StatusIcon = status.icon;
@@ -198,7 +205,7 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
                 />
                 <button
                   onClick={handleSaveLabel}
-                  className="p-1 text-green-600 hover:bg-green-50 dark:hover:bg-green-500/10 rounded-lg transition-colors shrink-0"
+                  className="p-1 text-success hover:bg-green-50 dark:hover:bg-green-500/10 rounded-lg transition-colors shrink-0"
                 >
                   <Check size={16} strokeWidth={2.5} />
                 </button>
@@ -214,7 +221,7 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
               </div>
             ) : (
               <div className="flex items-center gap-2 group/label">
-                <h3 className="text-base font-bold text-primary truncate">
+                <h3 className="text-base font-bold text-foreground truncate">
                   {entry.label}
                 </h3>
                 <button
@@ -222,7 +229,7 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
                     setEditLabel(entry.label);
                     setIsEditingLabel(true);
                   }}
-                  className="p-1 text-muted-foreground/0 group-hover/label:text-muted-foreground hover:text-primary hover:bg-surface-hover rounded-lg transition-all shrink-0"
+                  className="p-1 text-muted-foreground hover:text-primary hover:bg-surface-hover rounded-lg transition-all shrink-0"
                   aria-label="Edit label"
                 >
                   <Edit3 size={13} strokeWidth={2.5} />
@@ -252,7 +259,7 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
                 )}
                 {status.label}
               </span>
-              <span className="text-[10px] text-muted-foreground/60 font-medium">
+              <span className="text-[10px] text-muted-foreground font-medium">
                 {formatDate(entry.createdAt)}
               </span>
             </div>
@@ -265,9 +272,9 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
             className={cn(
               "text-4xl sm:text-5xl font-black tabular-nums tracking-tight transition-colors",
               isRunning
-                ? "text-green-600 dark:text-green-400"
+                ? "text-success"
                 : isStopped
-                ? "text-muted-foreground/60"
+                ? "text-muted-foreground"
                 : "text-primary"
             )}
             style={{ fontFamily: "'Plus Jakarta Sans', monospace" }}
@@ -282,14 +289,14 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
             <>
               <button
                 onClick={() => onPause(entry.id)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-yellow-500 hover:bg-yellow-600 text-white rounded-xl font-bold text-sm shadow-lg shadow-yellow-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                className="flex items-center gap-2 px-5 py-2.5 bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-bold text-sm shadow-lg shadow-yellow-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
               >
                 <Pause size={16} strokeWidth={2.5} />
                 Pause
               </button>
               <button
                 onClick={() => setShowOutcomeDialog(true)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold text-sm shadow-lg shadow-red-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                className="flex items-center gap-2 px-5 py-2.5 bg-red-700 hover:bg-red-800 text-white rounded-xl font-bold text-sm shadow-lg shadow-red-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
               >
                 <Square size={14} strokeWidth={2.5} fill="currentColor" />
                 Stop
@@ -298,41 +305,41 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
           )}
 
           {isPaused && (
-            <>
-              <button
-                onClick={() => onResume(entry.id)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-green-500 hover:bg-green-600 text-white rounded-xl font-bold text-sm shadow-lg shadow-green-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
-              >
-                <Play size={16} strokeWidth={2.5} fill="currentColor" />
-                Resume
-              </button>
-              <button
-                onClick={() => setShowOutcomeDialog(true)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold text-sm shadow-lg shadow-red-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
-              >
-                <Square size={14} strokeWidth={2.5} fill="currentColor" />
-                Stop
-              </button>
-            </>
+            <button
+              onClick={() => onResume(entry.id)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-green-700 hover:bg-green-800 text-white rounded-xl font-bold text-sm shadow-lg shadow-green-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+            >
+              <Play size={16} strokeWidth={2.5} fill="currentColor" />
+              {isReady ? "Start" : "Resume"}
+            </button>
+          )}
+          {isPaused && !isReady && (
+            <button
+              onClick={() => setShowOutcomeDialog(true)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-red-700 hover:bg-red-800 text-white rounded-xl font-bold text-sm shadow-lg shadow-red-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+            >
+              <Square size={14} strokeWidth={2.5} fill="currentColor" />
+              Stop
+            </button>
           )}
 
           {isStopped && (
-            <>
-              <button
-                onClick={() => onRestore(entry.id)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-bold text-sm shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
-              >
-                <RotateCcw size={16} strokeWidth={2.5} />
-                Move to Active
-              </button>
-              <button
-                onClick={() => setShowDeleteDialog(true)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-red-50 dark:bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white rounded-xl font-bold text-sm hover:shadow-lg hover:shadow-red-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
-              >
-                <Trash2 size={16} strokeWidth={2.5} />
-                Delete
-              </button>
-            </>
+            <button
+              onClick={() => onRestore(entry.id)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-bold text-sm shadow-lg shadow-action-shadow/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+            >
+              <RotateCcw size={16} strokeWidth={2.5} />
+              Move to Active
+            </button>
+          )}
+          {(isStopped || isReady) && (
+            <button
+              onClick={() => setShowDeleteDialog(true)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-red-50 dark:bg-red-500/10 hover:bg-red-700 text-danger hover:text-white rounded-xl font-bold text-sm hover:shadow-lg hover:shadow-red-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+            >
+              <Trash2 size={16} strokeWidth={2.5} />
+              Delete
+            </button>
           )}
         </div>
 
@@ -395,12 +402,12 @@ function StopwatchCard({ entry, computeElapsed, onPause, onResume, onStop, onRes
               </span>
             </span>
             {isCompletedOutcome && (
-              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+              <span className="text-[11px] font-bold text-success">
                 Completed
               </span>
             )}
             {isNotCompletedOutcome && (
-              <span className="text-[11px] font-bold text-red-600 dark:text-red-400">
+              <span className="text-[11px] font-bold text-danger">
                 Not Completed
               </span>
             )}
@@ -459,6 +466,7 @@ export default function Stopwatch() {
 
   const [showNewForm, setShowNewForm] = useState(false);
   const [newLabel, setNewLabel] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [viewMode, setViewMode] = useState("active"); // active | history
   const [historyFilter, setHistoryFilter] = useState("all"); // all | completed | not_completed
@@ -470,11 +478,21 @@ export default function Stopwatch() {
     }
   }, [showNewForm]);
 
-  const handleCreate = () => {
-    createStopwatch(newLabel);
-    toast.success("Stopwatch started!");
-    setNewLabel("");
-    setShowNewForm(false);
+  const handleCreate = async (startImmediately) => {
+    if (isCreating) return;
+    setIsCreating(true);
+    try {
+      await createStopwatch(newLabel, startImmediately);
+      setViewMode("active");
+      setSearchTerm("");
+      setNewLabel("");
+      setShowNewForm(false);
+      toast.success(startImmediately ? "Stopwatch started" : "Stopwatch ready to start");
+    } catch {
+      toast.error("Could not create the stopwatch. Try again.");
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const handleRestore = async (id) => {
@@ -484,7 +502,7 @@ export default function Stopwatch() {
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === "Enter") handleCreate();
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) handleCreate(true);
     if (e.key === "Escape") {
       setNewLabel("");
       setShowNewForm(false);
@@ -528,7 +546,7 @@ export default function Stopwatch() {
           {/* Search */}
           <div className="relative w-full sm:max-w-sm">
             <Search
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground/60"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
               size={18}
             />
             <input
@@ -543,7 +561,9 @@ export default function Stopwatch() {
           {/* New Stopwatch Button */}
           <button
             onClick={() => setShowNewForm(!showNewForm)}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3.5 bg-primary text-primary-foreground rounded-2xl font-bold shadow-lg shadow-primary/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
+            disabled={isCreating}
+            aria-expanded={showNewForm}
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3.5 bg-primary text-primary-foreground rounded-2xl font-bold shadow-lg shadow-action-shadow/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
           >
             <Plus size={20} />
             <span>New Stopwatch</span>
@@ -564,23 +584,36 @@ export default function Stopwatch() {
                 <div className="flex flex-col sm:flex-row gap-3">
                   <input
                     ref={newLabelRef}
+                    aria-label="Stopwatch title (optional)"
+                    disabled={isCreating}
                     type="text"
                     placeholder="e.g. Study Session, Workout, Coding..."
                     value={newLabel}
                     onChange={(e) => setNewLabel(e.target.value)}
                     onKeyDown={handleKeyDown}
                     maxLength={60}
-                    className="flex-1 px-4 py-3 bg-background border border-border/50 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-hidden transition-all text-sm font-semibold"
+                    className="min-w-0 flex-1 px-4 py-3 bg-background border border-border/50 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-hidden transition-all text-sm font-semibold"
                   />
                   <div className="flex gap-2">
                     <button
-                      onClick={handleCreate}
-                      className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-green-500 hover:bg-green-600 text-white rounded-xl font-bold text-sm shadow-lg shadow-green-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                      onClick={() => handleCreate(true)}
+                      disabled={isCreating}
+                      className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-green-700 hover:bg-green-800 text-white rounded-xl font-bold text-sm shadow-lg shadow-green-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
                     >
                       <Play size={16} strokeWidth={2.5} fill="white" />
                       Start
                     </button>
                     <button
+                      onClick={() => handleCreate(false)}
+                      disabled={isCreating}
+                      className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 bg-secondary text-secondary-foreground border border-border rounded-xl font-bold text-sm hover:border-primary transition-colors disabled:opacity-50"
+                    >
+                      <Plus size={16} />
+                      Create
+                    </button>
+                    <button
+                      disabled={isCreating}
+                      aria-label="Cancel new stopwatch"
                       onClick={() => {
                         setShowNewForm(false);
                         setNewLabel("");
@@ -591,8 +624,8 @@ export default function Stopwatch() {
                     </button>
                   </div>
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground/60 font-medium">
-                  Label is optional — leave blank for "Untitled Timer". Press Enter to start.
+                <p className="mt-2 text-xs text-muted-foreground font-medium">
+                  Press Enter to start now, or choose Create to start later. A blank title uses “Untitled Timer”.
                 </p>
               </div>
             </motion.div>
@@ -670,8 +703,8 @@ export default function Stopwatch() {
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all",
                   historyFilter === "completed"
-                    ? "bg-emerald-600 text-white shadow-xs"
-                    : "text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
+                    ? "bg-green-700 text-white shadow-xs"
+                    : "text-success hover:bg-emerald-500/10"
                 )}
               >
                 <CheckCircle2 size={13} strokeWidth={2.5} />
@@ -682,8 +715,8 @@ export default function Stopwatch() {
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all",
                   historyFilter === "not_completed"
-                    ? "bg-red-500 text-white shadow-xs"
-                    : "text-red-600 dark:text-red-400 hover:bg-red-500/10"
+                    ? "bg-red-700 text-white shadow-xs"
+                    : "text-danger hover:bg-red-500/10"
                 )}
               >
                 <XCircle size={13} strokeWidth={2.5} />
@@ -730,7 +763,7 @@ export default function Stopwatch() {
                 <History size={32} />
               )}
             </div>
-            <h3 className="text-xl font-bold text-primary mb-2">
+            <h3 className="text-xl font-bold text-foreground mb-2">
               {searchTerm
                 ? "No matching stopwatches"
                 : viewMode === "active"
@@ -755,7 +788,7 @@ export default function Stopwatch() {
                 onClick={() => setShowNewForm(true)}
                 className="mt-6 text-primary font-bold hover:underline"
               >
-                Start your first stopwatch
+                Create a stopwatch
               </button>
             )}
           </div>

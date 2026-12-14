@@ -12,7 +12,7 @@ export default function AppLockBootstrapScreen({
           <div className="mx-auto mb-3 w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
             <Lock size={26} />
           </div>
-          <h1 className="text-2xl font-bold text-primary">{title}</h1>
+          <h1 className="text-2xl font-bold text-foreground">{title}</h1>
           <p className="text-sm text-muted-foreground mt-1">{message}</p>
         </div>
 

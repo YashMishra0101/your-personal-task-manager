@@ -64,7 +64,7 @@ export default function SubtaskEditItem({
                         type="button"
                         onClick={handleSave}
                         onMouseDown={(e) => e.preventDefault()} // Prevent blur from firing before click
-                        className="p-1 hover:bg-green-500/10 text-green-600 rounded transition-all"
+                        className="p-1 hover:bg-green-500/10 text-success rounded transition-all"
                         title="Save"
                     >
                         <Check size={16} strokeWidth={2.5} />
@@ -73,7 +73,7 @@ export default function SubtaskEditItem({
                         type="button"
                         onClick={handleCancel}
                         onMouseDown={(e) => e.preventDefault()} // Prevent blur from firing before click
-                        className="p-1 hover:bg-red-500/10 text-red-500 rounded transition-all"
+                        className="p-1 hover:bg-red-500/10 text-danger rounded transition-all"
                         title="Cancel"
                     >
                         <XCircle size={16} strokeWidth={2.5} />
@@ -100,7 +100,7 @@ export default function SubtaskEditItem({
             >
                 {subtask.text}
             </span>
-            <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity gap-1">
+            <div className="flex items-center pointer-fine:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity gap-1">
                 <button
                     type="button"
                     className="p-1 text-muted-foreground cursor-grab active:cursor-grabbing rounded"
@@ -139,7 +139,7 @@ export default function SubtaskEditItem({
                 <button
                     type="button"
                     onClick={() => onRemove(subtask.id)}
-                    className="p-1 hover:bg-red-500/10 text-red-500 rounded transition-all"
+                    className="p-1 hover:bg-red-500/10 text-danger rounded transition-all"
                     title="Remove subtask"
                 >
                     <X size={16} strokeWidth={2.5} />

@@ -36,7 +36,7 @@ export default function StopwatchOutcomeDialog({
 
         <div className="text-center mb-5">
           <h3
-            className="text-xl font-extrabold text-primary tracking-tight"
+            className="text-xl font-extrabold text-foreground tracking-tight"
             style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
           >
             Session Outcome
@@ -68,7 +68,7 @@ export default function StopwatchOutcomeDialog({
               onOutcome("completed");
               onClose();
             }}
-            className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20 active:scale-[0.98]"
+            className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl font-bold text-sm text-white bg-green-700 hover:bg-green-800 transition-all shadow-lg shadow-emerald-600/20 active:scale-[0.98]"
           >
             <CheckCircle2 size={18} strokeWidth={2.5} />
             Completed Successfully
@@ -79,7 +79,7 @@ export default function StopwatchOutcomeDialog({
               onOutcome("not_completed");
               onClose();
             }}
-            className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl font-bold text-sm text-white bg-red-500 hover:bg-red-600 transition-all shadow-lg shadow-red-500/20 active:scale-[0.98]"
+            className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl font-bold text-sm text-white bg-red-700 hover:bg-red-800 transition-all shadow-lg shadow-red-500/20 active:scale-[0.98]"
           >
             <XCircle size={18} strokeWidth={2.5} />
             Not Completed

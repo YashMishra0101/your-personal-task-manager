@@ -1,4 +1,6 @@
 import React from "react";
+import { Toaster } from "sonner";
+import { useTasks } from "./context/TaskContext";
 import { Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import AddTask from "./pages/AddTask";
@@ -19,6 +21,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import SecurityRoute from "./components/SecurityRoute";
 
 export default function App() {
+  const { theme } = useTasks();
   return (
     <>
       <Routes>
@@ -130,6 +133,9 @@ export default function App() {
         />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <Toaster theme={theme} position="top-center" richColors closeButton
+        toastOptions={{ style: { borderRadius: "12px" } }}
+      />
     </>
   );
 }

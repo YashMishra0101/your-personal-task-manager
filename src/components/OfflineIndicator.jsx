@@ -38,8 +38,8 @@ export default function OfflineIndicator() {
           transition={{ duration: 0.2 }}
           className="flex items-center gap-1.5"
         >
-          <WifiOff className="w-4 h-4 text-amber-500" />
-          <p className="text-sm font-medium text-amber-500">
+          <WifiOff className="w-4 h-4 text-warning" />
+          <p className="text-sm font-medium text-warning">
             Offline
           </p>
         </motion.div>
@@ -54,8 +54,8 @@ export default function OfflineIndicator() {
           transition={{ duration: 0.2 }}
           className="flex items-center gap-1.5"
         >
-          <Wifi className="w-4 h-4 text-green-500" />
-          <p className="text-sm font-medium text-green-500">
+          <Wifi className="w-4 h-4 text-success" />
+          <p className="text-sm font-medium text-success">
             Online
           </p>
         </motion.div>

@@ -51,7 +51,7 @@ export default function SecurityKey() {
     <div className="min-h-screen flex items-center justify-center p-6 bg-linear-to-br from-background via-muted/20 to-background">
       <div className="w-full max-w-md">
         <div className="text-center mb-10 space-y-2">
-          <div className="w-20 h-20 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-primary/5">
+          <div className="w-20 h-20 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-action-shadow/5">
             <LockKeyhole size={40} className="text-primary" />
           </div>
           <h1 className="text-3xl font-black tracking-tight text-foreground">
@@ -70,13 +70,13 @@ export default function SecurityKey() {
                 placeholder="Enter Security Key"
                 value={key}
                 onChange={(e) => setKey(e.target.value)}
-                className="w-full pl-6 pr-6 py-5 rounded-2xl bg-surface border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all text-lg tracking-widest font-mono text-center placeholder:text-muted-foreground/30 placeholder:font-sans placeholder:tracking-normal group-hover:border-primary/30"
+                className="w-full pl-6 pr-6 py-5 rounded-2xl bg-surface border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all text-lg tracking-widest font-mono text-center placeholder:text-muted-foreground placeholder:font-sans placeholder:tracking-normal group-hover:border-primary/30"
                 autoFocus
                 required
               />
             </div>
             {error && (
-              <p className="text-sm font-bold text-red-500 text-center animate-in fade-in slide-in-from-top-1">
+              <p className="text-sm font-bold text-danger text-center animate-in fade-in slide-in-from-top-1">
                 {error}
               </p>
             )}
@@ -85,7 +85,7 @@ export default function SecurityKey() {
           <button
             type="submit"
             disabled={loading || !key}
-            className="w-full py-5 rounded-2xl bg-primary text-primary-foreground font-bold text-lg shadow-xl shadow-primary/20 hover:shadow-2xl hover:shadow-primary/30 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2 group"
+            className="w-full py-5 rounded-2xl bg-primary text-primary-foreground font-bold text-lg shadow-xl shadow-action-shadow/20 hover:shadow-2xl hover:shadow-action-shadow/30 hover:-translate-y-1 active:translate-y-0 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2 group"
           >
             {loading ? (
               <>
@@ -113,7 +113,7 @@ export default function SecurityKey() {
           </button>
         </form>
 
-        <p className="mt-8 text-center text-xs text-muted-foreground/50 font-medium">
+        <p className="mt-8 text-center text-xs text-muted-foreground font-medium">
           Protected by Task Manager Security Protocol
         </p>
       </div>

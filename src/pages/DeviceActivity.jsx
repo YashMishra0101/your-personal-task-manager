@@ -78,7 +78,7 @@ export default function DeviceActivity() {
       <div className="space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20">
-            <p className="text-xs text-primary/80 font-semibold">Active Devices</p>
+            <p className="text-xs text-muted-foreground font-semibold">Active Devices</p>
             <p className="text-2xl font-bold text-primary mt-1">{stats.active}</p>
           </div>
           <div className="p-4 rounded-2xl bg-surface border border-border">
@@ -150,8 +150,8 @@ export default function DeviceActivity() {
                     className={cn(
                       "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border",
                       session.status === "active"
-                        ? "bg-green-500/10 text-green-600 border-green-500/20"
-                        : "bg-red-500/10 text-red-500 border-red-500/20"
+                        ? "bg-green-500/10 text-success border-green-500/20"
+                        : "bg-red-500/10 text-danger border-red-500/20"
                     )}
                   >
                     <ShieldCheck size={12} />
@@ -175,11 +175,11 @@ export default function DeviceActivity() {
                   )}>
                     <p className={cn(
                       "mb-1 font-semibold text-xs",
-                      session.logoutAt ? "text-red-500" : "text-muted-foreground"
+                      session.logoutAt ? "text-danger" : "text-muted-foreground"
                     )}>Logout</p>
                     <p className={cn(
                       "font-medium flex items-center gap-1.5",
-                      session.logoutAt ? "text-red-500" : "text-muted-foreground"
+                      session.logoutAt ? "text-danger" : "text-muted-foreground"
                     )}>
                       <LogOut size={12} />
                       {formatTimestamp(session.logoutAt)}

@@ -82,7 +82,6 @@ export default function TaskCard({
         onClick={handleCardClick}
         className={cn(
           "group flex items-center p-4 mb-3 bg-surface hover:bg-surface-hover rounded-2xl shadow-sm border border-border transition-all cursor-pointer relative overflow-hidden active:scale-[0.98]",
-          task.completed ? "opacity-60" : "",
           isDragging ? "opacity-60" : ""
         )}
       >
@@ -95,7 +94,7 @@ export default function TaskCard({
               ? task.isUnsuccessful
                 ? "bg-red-500 border-red-500"
                 : "bg-primary border-primary"
-              : "border-muted-foreground/30 group-hover:border-primary"
+              : "border-muted-foreground group-hover:border-primary"
           )}
           aria-label={
             task.completed ? "Reactivate task" : "Mark as complete"
@@ -125,7 +124,7 @@ export default function TaskCard({
               "text-base font-medium wrap-break-word line-clamp-2 transition-all",
               task.completed
                 ? "line-through text-muted-foreground"
-                : "text-primary"
+                : "text-foreground"
             )}
           >
             {task.title}
@@ -157,7 +156,7 @@ export default function TaskCard({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs mt-1">
               <span className={cn(
                 "flex items-center space-x-1",
-                isOverdue ? "text-red-500" : "text-muted-foreground"
+                isOverdue ? "text-danger" : "text-muted-foreground"
               )}>
                 {(task.timeValue && !task.dateValue && task.dateValue !== undefined) ? (
                   <Clock size={12} />
@@ -175,13 +174,13 @@ export default function TaskCard({
                 return (
                   <span className={cn(
                     "flex items-center space-x-1 font-medium",
-                    isOverdue ? "text-red-500" : "text-muted-foreground"
+                    isOverdue ? "text-danger" : "text-muted-foreground"
                   )}>
                     <Clock size={12} />
                     {isLastDay ? (
                       <span>
                         1 day remaining{" "}
-                        <span className="text-red-500 font-bold">
+                        <span className="text-danger font-bold">
                           (Last Day)
                         </span>
                       </span>
@@ -201,7 +200,7 @@ export default function TaskCard({
             <button
               onClick={handleLeftIconClick}
               title="Reactivate Task"
-              className="p-1.5 text-accent bg-accent/10 hover:bg-accent hover:text-white rounded-lg transition-colors shadow-sm"
+              className="p-1.5 text-primary bg-accent/10 hover:bg-accent hover:text-accent-foreground rounded-lg transition-colors shadow-sm"
             >
               <RotateCcw size={16} />
             </button>

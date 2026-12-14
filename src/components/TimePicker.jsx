@@ -83,13 +83,13 @@ export default function TimePicker({ value, onChange, placeholder = "Select time
         onClick={() => setIsOpen(!isOpen)}
       >
         <div className="flex-1 select-none pr-6">
-          {value ? formatDisplayTime() : <span className="text-muted-foreground/50">{placeholder}</span>}
+          {value ? formatDisplayTime() : <span className="text-muted-foreground">{placeholder}</span>}
         </div>
         <Clock size={20} className="absolute right-4 text-muted-foreground pointer-events-none" />
         
         {value && onClear && (
           <div 
-            className="absolute right-12 z-10 p-1 bg-surface-hover rounded-md text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+            className="absolute right-12 z-10 p-1 bg-surface-hover rounded-md text-muted-foreground hover:text-danger hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
             onClick={handleClear}
             title="Clear Time"
           >
@@ -175,7 +175,7 @@ export default function TimePicker({ value, onChange, placeholder = "Select time
             <button 
               type="button"
               onClick={handleSet}
-              className="flex-1 py-2 sm:py-3 rounded-xl text-sm font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:shadow-primary/40 active:scale-95 transition-all flex items-center justify-center gap-2"
+              className="flex-1 py-2 sm:py-3 rounded-xl text-sm font-bold bg-primary text-primary-foreground shadow-lg shadow-action-shadow/20 hover:shadow-action-shadow/40 active:scale-95 transition-all flex items-center justify-center gap-2"
             >
               <Check size={16} strokeWidth={3} className="hidden sm:block" />
               Set Time

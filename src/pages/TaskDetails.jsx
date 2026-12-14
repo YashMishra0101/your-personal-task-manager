@@ -86,7 +86,7 @@ export default function TaskDetails() {
       <Layout title="Task Not Found">
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="text-6xl mb-4">🔍</div>
-          <h3 className="text-xl font-bold text-primary mb-2">
+          <h3 className="text-xl font-bold text-foreground mb-2">
             Task Not Found
           </h3>
           <p className="text-muted-foreground mb-6">
@@ -201,7 +201,7 @@ export default function TaskDetails() {
 
               <button
                 onClick={() => setShowDeleteDialog(true)}
-                className="flex items-center gap-2 px-5 py-3 bg-red-500/5 text-red-500 hover:bg-red-500 hover:text-white rounded-2xl transition-all font-semibold active:scale-95"
+                className="flex items-center gap-2 px-5 py-3 bg-red-500/5 text-danger hover:bg-red-700 hover:text-white rounded-2xl transition-all font-semibold active:scale-95"
               >
                 <Trash2 size={18} />
                 <span>Delete</span>
@@ -221,7 +221,7 @@ export default function TaskDetails() {
               <div className="flex items-center justify-between gap-3">
                 <Link
                   to={`/edit/${task.id}`}
-                  className="flex items-center gap-2 px-5 py-3 bg-primary/5 text-primary hover:bg-primary hover:text-white rounded-2xl transition-all font-semibold active:scale-95"
+                  className="flex items-center gap-2 px-5 py-3 bg-primary/5 text-primary hover:bg-primary hover:text-primary-foreground rounded-2xl transition-all font-semibold active:scale-95"
                 >
                   <Pencil size={18} />
                   <span>Edit</span>
@@ -229,7 +229,7 @@ export default function TaskDetails() {
 
                 <button
                   onClick={() => setShowDeleteDialog(true)}
-                  className="flex items-center gap-2 px-5 py-3 bg-red-500/5 text-red-500 hover:bg-red-500 hover:text-white rounded-2xl transition-all font-semibold active:scale-95"
+                  className="flex items-center gap-2 px-5 py-3 bg-red-500/5 text-danger hover:bg-red-700 hover:text-white rounded-2xl transition-all font-semibold active:scale-95"
                 >
                   <Trash2 size={18} />
                   <span>Delete</span>
@@ -254,7 +254,7 @@ export default function TaskDetails() {
                 {!task.completed ? (
                   <button
                     onClick={() => setShowOutcomeDialog(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer shadow-sm active:scale-95 bg-green-500/10 border-green-500/20 text-green-600 hover:bg-green-500/20"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer shadow-sm active:scale-95 bg-green-500/10 border-green-500/20 text-success hover:bg-green-500/20"
                   >
                     <CheckCircle size={14} /> Complete Task
                   </button>
@@ -264,8 +264,8 @@ export default function TaskDetails() {
                     className={cn(
                       "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer shadow-sm active:scale-95",
                       task.isUnsuccessful
-                        ? "bg-red-500/10 border-red-500/20 text-red-500 hover:bg-red-500/20"
-                        : "bg-green-500/10 border-green-500/20 text-green-600 hover:bg-green-500/20"
+                        ? "bg-red-500/10 border-red-500/20 text-danger hover:bg-red-500/20"
+                        : "bg-green-500/10 border-green-500/20 text-success hover:bg-green-500/20"
                     )}
                   >
                     <RotateCcw size={14} /> Reactivate Task
@@ -279,7 +279,7 @@ export default function TaskDetails() {
               <h1
                 className={cn(
                   "text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight leading-tight text-foreground wrap-break-word",
-                  task.completed && "opacity-50 decoration-2 decoration-current line-through"
+                  task.completed && "text-muted-foreground decoration-2 decoration-current line-through"
                 )}
               >
                 {task.title}
@@ -288,7 +288,7 @@ export default function TaskDetails() {
               {/* Overdue indicator inside heading box */}
               {isOverdue && !task.completed && (
                 <div className="mt-4 pt-4 border-t border-border/50">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-red-500/10 text-red-500 border border-red-500/20">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-red-500/10 text-danger border border-red-500/20">
                     <Clock size={14} />
                     Overdue
                   </span>
@@ -479,7 +479,7 @@ export default function TaskDetails() {
             {/* Target Date */}
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground uppercase tracking-widest pl-1">
-                <div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
+                <div className="w-1.5 h-1.5 rounded-full bg-primary"></div>
                 Target Date
               </div>
               <div className="bg-surface p-6 rounded-3xl border border-border/60 shadow-sm h-full flex flex-col justify-center min-h-[140px]">
@@ -487,7 +487,7 @@ export default function TaskDetails() {
                   <div className="flex items-center gap-5">
                     <div className={cn(
                       "p-4 rounded-2xl shrink-0",
-                      isOverdue ? "bg-red-500/10 text-red-500" : "bg-blue-500/10 text-blue-600"
+                      isOverdue ? "bg-red-500/10 text-danger" : "bg-secondary text-secondary-foreground"
                     )}>
                       {(task.timeValue && !task.dateValue && task.dateValue !== undefined) ? (
                         <Clock size={32} strokeWidth={1.5} />
@@ -501,13 +501,13 @@ export default function TaskDetails() {
                       </div>
                       <div className={cn(
                         "text-sm font-medium mt-1 inline-flex items-center gap-1.5",
-                        isOverdue ? "text-red-500" : "text-muted-foreground"
+                        isOverdue ? "text-danger" : "text-muted-foreground"
                       )}>
                         {isOverdue ? (
                           "Overdue"
                         ) : timeDetails?.isLastDay ? (
                           <span className="flex items-center gap-1.5">
-                            <Clock size={14} /> 1 day left <span className="text-red-500 font-bold text-xs bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded ml-1">Last Day</span>
+                            <Clock size={14} /> 1 day left <span className="text-danger font-bold text-xs bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded ml-1">Last Day</span>
                           </span>
                         ) : (
                           <span className="flex items-center gap-1.5">
@@ -531,12 +531,12 @@ export default function TaskDetails() {
             {/* Created On */}
             <div className="space-y-3 mt-6 md:mt-0">
               <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground uppercase tracking-widest pl-1">
-                <div className="w-1.5 h-1.5 rounded-full bg-purple-500"></div>
+                <div className="w-1.5 h-1.5 rounded-full bg-primary"></div>
                 Created On
               </div>
               <div className="bg-surface p-6 rounded-3xl border border-border/60 shadow-sm h-full flex flex-col justify-center min-h-[140px]">
                 <div className="flex items-center gap-5">
-                  <div className="p-4 bg-purple-500/10 rounded-2xl text-purple-600 shrink-0">
+                  <div className="p-4 bg-secondary rounded-2xl text-secondary-foreground shrink-0">
                     <CalendarCheck size={32} strokeWidth={1.5} />
                   </div>
                   <div>

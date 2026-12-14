@@ -1,12 +1,12 @@
-@import "tailwindcss";
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap");
+@import "tailwindcss";
 
-
-@variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Outfit", sans-serif;
 
+  --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-hover: var(--surface-hover);
@@ -19,49 +19,53 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-action-shadow: var(--action-shadow);
 }
 
 @layer base {
   :root {
-    /* Light Theme - Fresh Nature */
-    --background: #f0fdf4; /* Green 50 */
+    color-scheme: light;
+    --background: #f0fdf4;
+    --foreground: #14532d;
     --surface: #ffffff;
-    --surface-hover: #dcfce7; /* Green 100 */
-
-    --primary: #15803d; /* Green 700 */
+    --surface-hover: #dcfce7;
+    --primary: #15803d;
     --primary-foreground: #ffffff;
-
-    --secondary: #dcfce7; /* Green 100 */
-    --secondary-foreground: #14532d; /* Green 900 */
-
-    --accent: #84cc16; /* Lime 500 */
-    --accent-foreground: #ffffff;
-
+    --secondary: #dcfce7;
+    --secondary-foreground: #14532d;
+    --accent: #84cc16;
+    --accent-foreground: #19320b;
     --muted: #f0fdf4;
-    --muted-foreground: #166534; /* Green 800 (softer text) */
-
-    --border: #bbf7d0; /* Green 200 */
+    --muted-foreground: #166534;
+    --border: #bbf7d0;
+    --success: #166534;
+    --warning: #92400e;
+    --danger: #991b1b;
+    --action-shadow: var(--primary);
   }
 
   :root.dark {
-    /* Dark Theme - Strict Professional Black */
-    --background: #09090b; /* Zinc 950 - Neutral Black */
-    --surface: #18181b; /* Zinc 900 */
-    --surface-hover: #27272a; /* Zinc 800 */
-
-    --primary: #fafafa; /* Zinc 50 */
-    --primary-foreground: #09090b;
-
-    --secondary: #27272a; /* Zinc 800 */
-    --secondary-foreground: #fafafa;
-
-    --accent: #d4d4d8; /* Zinc 300 - Monochrome/Silver accent for professional look */
-    --accent-foreground: #09090b;
-
-    --muted: #27272a;
-    --muted-foreground: #a1a1aa; /* Zinc 400 */
-
-    --border: #27272a;
+    color-scheme: dark;
+    --background: #121212;
+    --foreground: #f1f1f1;
+    --surface: #1e1e1e;
+    --surface-hover: #292929;
+    --primary: #dedede;
+    --primary-foreground: #191919;
+    --secondary: #303030;
+    --secondary-foreground: #e7e7e7;
+    --accent: #c0c0c0;
+    --accent-foreground: #202020;
+    --muted: #262626;
+    --muted-foreground: #b4b4b4;
+    --border: #414141;
+    --success: #86efac;
+    --warning: #fcd34d;
+    --danger: #fca5a5;
+    --action-shadow: #000000;
   }
 
   html {
@@ -75,8 +79,13 @@
 
   body {
     background-color: var(--background);
-    color: var(--primary);
+    color: var(--foreground);
     transition: background-color 0.3s, color 0.3s;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 
   /* Hide native time/date picker icons to use custom Lucide icons */

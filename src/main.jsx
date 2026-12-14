@@ -9,7 +9,6 @@ import { StopwatchProvider } from "./context/StopwatchContext";
 import { AuthProvider } from "./context/AuthContext";
 import { UIProvider } from "./context/UIContext";
 import { AppLockProvider } from "./context/AppLockContext";
-import { Toaster } from "sonner";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
@@ -20,18 +19,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
             <StopwatchProvider>
               <TaskProvider>
                 <UIProvider>
-                {/* Global UI State Provider */}
-                <App />
-                <Toaster
-                  position="top-center"
-                  richColors
-                  closeButton
-                  toastOptions={{
-                    style: {
-                      borderRadius: "12px",
-                    },
-                  }}
-                />
+                  <App />
                 </UIProvider>
               </TaskProvider>
             </StopwatchProvider>

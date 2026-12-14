@@ -120,7 +120,7 @@ export default function Navbar() {
               <div className="mt-auto pt-6 border-t border-border">
                 <button
                   onClick={handleLogout}
-                  className="flex items-center space-x-4 w-full py-4 px-5 rounded-2xl text-red-500 bg-red-50 hover:bg-red-500 hover:text-white transition-all font-black"
+                  className="flex items-center space-x-4 w-full py-4 px-5 rounded-2xl text-danger bg-red-500/10 hover:bg-red-700 hover:text-white transition-all font-black"
                 >
                   <LogOut size={20} strokeWidth={2.5} />
                   <span>Sign Out</span>
@@ -139,7 +139,7 @@ export default function Navbar() {
       <nav className="hidden md:flex flex-col w-64 h-screen bg-surface border-r border-border sticky top-0 shrink-0 shadow-[4px_0_12px_-1px_rgba(0,0,0,0.02)]">
         <div className="p-8">
           <h1
-            className="text-xl font-extrabold bg-linear-to-br from-primary to-accent bg-clip-text text-transparent tracking-tight"
+            className="text-xl font-extrabold bg-linear-to-br from-primary to-lime-700 dark:to-accent bg-clip-text text-transparent tracking-tight"
             style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
           >
             Task Manager
@@ -147,7 +147,7 @@ export default function Navbar() {
         </div>
 
         <div className="flex-1 px-4 space-y-2">
-          <div className="mb-4 px-4 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">
+          <div className="mb-4 px-4 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
             Navigation
           </div>
           {mainNavItems.map(({ to, icon: Icon, label }) => (
@@ -177,7 +177,7 @@ export default function Navbar() {
           <div className="p-4 px-6">
             <button
               onClick={handleLogout}
-              className="flex items-center space-x-3 w-full py-3.5 px-5 rounded-xl text-red-500 bg-red-50 hover:bg-red-500 hover:text-white transition-all font-bold"
+              className="flex items-center space-x-3 w-full py-3.5 px-5 rounded-xl text-danger bg-red-500/10 hover:bg-red-700 hover:text-white transition-all font-bold"
             >
               <LogOut size={18} strokeWidth={2.5} />
               <span className="text-sm">Sign Out</span>

@@ -71,7 +71,7 @@ export default function InstallPrompt() {
             <Download className="w-5 h-5 text-primary" />
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="text-sm font-semibold text-primary mb-1">
+            <h3 className="text-sm font-semibold text-foreground mb-1">
               Install Task Manager
             </h3>
             <p className="text-xs text-muted-foreground mb-3">

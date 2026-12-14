@@ -67,7 +67,7 @@ export default function AppUnlock() {
           <div className="mx-auto mb-3 w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
             <Lock size={26} />
           </div>
-          <h1 className="text-2xl font-bold text-primary">App Locked</h1>
+          <h1 className="text-2xl font-bold text-foreground">App Locked</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Enter your PIN to continue.
           </p>
@@ -94,7 +94,7 @@ export default function AppUnlock() {
             </button>
           </div>
           {error && (
-            <div className="flex items-center justify-center gap-2 text-sm text-red-500">
+            <div className="flex items-center justify-center gap-2 text-sm text-danger">
               <ShieldAlert size={16} />
               {error}
             </div>
@@ -102,7 +102,7 @@ export default function AppUnlock() {
           <button
             type="submit"
             disabled={loading || !canUnlock}
-            className="w-full py-3 bg-primary text-primary-foreground rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-primary/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
+            className="w-full py-3 bg-primary text-primary-foreground rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-action-shadow/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
           >
             <Unlock size={16} />
             {loading ? "Unlocking..." : !canUnlock ? "Preparing..." : "Unlock App"}

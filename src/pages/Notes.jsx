@@ -80,7 +80,7 @@ export default function Notes() {
         <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
           <div className="relative w-full sm:max-w-md">
             <Search
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground/60"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
               size={18}
             />
             <input
@@ -94,7 +94,7 @@ export default function Notes() {
 
           <button
             onClick={openAddModal}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3.5 bg-primary text-primary-foreground rounded-2xl font-bold shadow-lg shadow-primary/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3.5 bg-primary text-primary-foreground rounded-2xl font-bold shadow-lg shadow-action-shadow/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
           >
             <Plus size={20} />
             <span>New Note</span>
@@ -129,7 +129,7 @@ export default function Notes() {
             <div className="w-20 h-20 bg-surface rounded-3xl flex items-center justify-center text-primary/20 mb-4 border border-border/50 shadow-xs">
               <StickyNote size={32} />
             </div>
-            <h3 className="text-xl font-bold text-primary mb-2">
+            <h3 className="text-xl font-bold text-foreground mb-2">
               {searchTerm ? "No matching notes found" : "No notes yet"}
             </h3>
             <p className="text-muted-foreground max-w-xs mx-auto text-sm leading-relaxed">
@@ -168,7 +168,7 @@ export default function Notes() {
             >
               <div className="px-6 md:px-8 py-5 md:py-6 border-b border-border/50 flex items-center justify-between bg-primary/5">
                 <div className="flex flex-col">
-                  <h2 className="text-lg md:text-xl font-black text-primary tracking-tight">
+                  <h2 className="text-lg md:text-xl font-black text-foreground tracking-tight">
                     {editingNote ? (isEditing ? "Edit Note" : "View Note") : "Create Note"}
                   </h2>
                 </div>
@@ -194,7 +194,7 @@ export default function Notes() {
               <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
                 <div className="p-6 md:p-8 space-y-6 overflow-y-auto max-h-[50vh] md:max-h-[60vh] scrollbar-hide">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 ml-0.5 md:ml-1">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-0.5 md:ml-1">
                       Title (Optional)
                     </label>
                     <input
@@ -204,7 +204,7 @@ export default function Notes() {
                       onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                       readOnly={!isEditing}
                       className={cn(
-                        "w-full text-xl md:text-2xl font-black placeholder:text-muted-foreground/20 bg-transparent outline-hidden border-none focus:ring-0 p-0 transition-opacity",
+                        "w-full text-xl md:text-2xl font-black placeholder:text-muted-foreground bg-transparent rounded-sm border-none p-0 transition-opacity",
                         !isEditing && "opacity-70 cursor-default"
                       )}
                       autoFocus={isEditing && !editingNote}
@@ -212,7 +212,7 @@ export default function Notes() {
                   </div>
 
                   <div className="space-y-2">
-                     <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 ml-0.5 md:ml-1">
+                     <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-0.5 md:ml-1">
                       Content
                     </label>
                     <textarea
@@ -221,7 +221,7 @@ export default function Notes() {
                       onChange={(e) => setFormData({ ...formData, content: e.target.value })}
                       readOnly={!isEditing}
                       className={cn(
-                        "w-full min-h-[180px] md:min-h-[220px] text-base md:text-lg font-medium placeholder:text-muted-foreground/20 bg-transparent outline-hidden border-none focus:ring-0 p-0 resize-none leading-relaxed transition-opacity",
+                        "w-full min-h-[180px] md:min-h-[220px] text-base md:text-lg font-medium placeholder:text-muted-foreground bg-transparent rounded-sm border-none p-0 resize-none leading-relaxed transition-opacity",
                         !isEditing && "opacity-80 cursor-default"
                       )}
                     />
@@ -239,7 +239,7 @@ export default function Notes() {
                   {isEditing && (
                     <button
                       type="submit"
-                      className="flex items-center justify-center gap-2 px-8 py-3.5 md:py-3 bg-primary text-primary-foreground rounded-2xl font-black shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all order-1 sm:order-2"
+                      className="flex items-center justify-center gap-2 px-8 py-3.5 md:py-3 bg-primary text-primary-foreground rounded-2xl font-black shadow-lg shadow-action-shadow/20 hover:scale-[1.02] active:scale-[0.98] transition-all order-1 sm:order-2"
                     >
                       <Save size={18} strokeWidth={2.5} />
                       <span>{editingNote ? "Save Changes" : "Save Note"}</span>

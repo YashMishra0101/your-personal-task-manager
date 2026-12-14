@@ -21,18 +21,18 @@ export default function ConfirmDialog({
 
   const variantStyles = {
     danger: {
-      icon: "text-red-500",
-      button: "bg-red-500 hover:bg-red-600 text-white shadow-red-500/25",
+      icon: "text-danger",
+      button: "bg-red-700 hover:bg-red-800 text-white shadow-red-500/25",
     },
     warning: {
-      icon: "text-yellow-500",
+      icon: "text-warning",
       button:
-        "bg-yellow-500 hover:bg-yellow-600 text-white shadow-yellow-500/25",
+        "bg-amber-700 hover:bg-amber-800 text-white shadow-yellow-500/25",
     },
     default: {
       icon: "text-primary",
       button:
-        "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/25",
+        "bg-primary hover:bg-primary/90 text-primary-foreground shadow-action-shadow/25",
     },
   };
 
@@ -68,7 +68,7 @@ export default function ConfirmDialog({
             <AlertTriangle className={`w-6 h-6 ${styles.icon}`} />
           </div>
           <div className="flex-1">
-            <h3 className="text-lg font-bold text-primary mb-1">{title}</h3>
+            <h3 className="text-lg font-bold text-foreground mb-1">{title}</h3>
             {message && (
               <p className="text-sm text-muted-foreground">{message}</p>
             )}

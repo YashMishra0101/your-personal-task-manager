@@ -106,7 +106,7 @@ export default function EditTask() {
       <Layout title="Edit Task">
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="text-6xl mb-4">🔍</div>
-          <h3 className="text-xl font-bold text-primary mb-2">
+          <h3 className="text-xl font-bold text-foreground mb-2">
             Task Not Found
           </h3>
           <p className="text-muted-foreground max-w-xs mx-auto mb-6">
@@ -139,14 +139,14 @@ export default function EditTask() {
         {/* Heading Field */}
         <div className="space-y-2">
           <label className="text-sm font-medium text-muted-foreground">
-            Heading <span className="text-red-500">*</span>
+            Heading <span className="text-danger">*</span>
           </label>
           <input
             type="text"
             placeholder="e.g. Complete project proposal"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full p-4 rounded-xl bg-muted/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 text-lg placeholder:text-muted-foreground/50 text-primary transition-all"
+            className="w-full p-4 rounded-xl bg-muted/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 text-lg placeholder:text-muted-foreground text-foreground transition-all"
             required
           />
         </div>
@@ -161,7 +161,7 @@ export default function EditTask() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={4}
-            className="w-full p-4 rounded-xl bg-muted/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 placeholder:text-muted-foreground/50 text-primary resize-none transition-all"
+            className="w-full p-4 rounded-xl bg-muted/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 placeholder:text-muted-foreground text-foreground resize-none transition-all"
           />
         </div>
 
@@ -180,7 +180,7 @@ export default function EditTask() {
                 value={newSubtaskText}
                 onChange={(e) => setNewSubtaskText(e.target.value)}
                 onKeyPress={handleSubtaskKeyPress}
-                className="flex-1 p-3 rounded-xl bg-muted/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm placeholder:text-muted-foreground/50 text-primary transition-all"
+                className="flex-1 p-3 rounded-xl bg-muted/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm placeholder:text-muted-foreground text-foreground transition-all"
               />
               <button
                 type="button"
@@ -287,7 +287,7 @@ export default function EditTask() {
           <button
             type="submit"
             disabled={isSubmitting || !title}
-            className="w-full py-4 bg-primary text-primary-foreground rounded-xl font-bold shadow-lg shadow-primary/20 hover:shadow-primary/40 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-4 bg-primary text-primary-foreground rounded-xl font-bold shadow-lg shadow-action-shadow/20 hover:shadow-action-shadow/40 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? "Saving..." : "Save Changes"}
           </button>

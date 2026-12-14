@@ -122,7 +122,7 @@ export default function Home() {
           {/* Search Bar */}
           <div className="relative w-full max-w-2xl mx-auto sm:mx-0">
             <Search
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground/60"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
               size={18}
             />
             <input
@@ -195,8 +195,8 @@ export default function Home() {
                   {tasksWithDeadlines.length > 0 && (
                     <section>
                       <div className="flex items-center gap-3 mb-5 px-1">
-                        <div className="h-1.5 w-1.5 rounded-full bg-orange-500"></div>
-                        <h3 className="text-lg font-bold text-orange-500">Upcoming Deadlines</h3>
+                        <div className="h-1.5 w-1.5 rounded-full bg-warning"></div>
+                        <h3 className="text-lg font-bold text-warning">Upcoming Deadlines</h3>
                         <div className="h-px flex-1 bg-linear-to-r from-border to-transparent"></div>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -211,7 +211,7 @@ export default function Home() {
                     <section key={format(group.date, "yyyy-MM-dd")}>
                       <div className="flex items-center gap-3 mb-5 px-1">
                         <div className="h-1.5 w-1.5 rounded-full bg-primary"></div>
-                        <h3 className="text-lg font-bold text-primary">{formatDateHeader(group.date)}</h3>
+                        <h3 className="text-lg font-bold text-foreground">{formatDateHeader(group.date)}</h3>
                         <div className="h-px flex-1 bg-linear-to-r from-border to-transparent"></div>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -229,7 +229,7 @@ export default function Home() {
               <div className="w-20 h-20 bg-surface rounded-3xl flex items-center justify-center text-primary/20 mb-4 border border-border/50 shadow-xs">
                 <Search size={32} />
               </div>
-              <h3 className="text-xl font-bold text-primary mb-2">No matching tasks found</h3>
+              <h3 className="text-xl font-bold text-foreground mb-2">No matching tasks found</h3>
               <p className="text-muted-foreground max-w-xs mx-auto text-sm">
                 Try adjusting your search terms or clear the filter.
               </p>
@@ -247,7 +247,7 @@ export default function Home() {
           <div className="w-48 h-48 mb-6 bg-surface-hover rounded-full flex items-center justify-center border border-border">
             <div className="text-6xl">✨</div>
           </div>
-          <h3 className="text-xl font-bold text-primary mb-2">
+          <h3 className="text-xl font-bold text-foreground mb-2">
             All Caught Up!
           </h3>
           <p className="text-muted-foreground max-w-xs mx-auto">

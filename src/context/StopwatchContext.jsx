@@ -101,37 +101,30 @@ export function StopwatchProvider({ children }) {
 
   // ─── CRUD Operations ───
 
-  /** Create a new stopwatch and immediately start it */
+  /** A stopwatch saved for later is paused with no recorded laps. */
   const createStopwatch = useCallback(
-    async (label = "") => {
-      if (!currentUser) return;
+    async (label = "", startImmediately = true) => {
+      if (!currentUser) throw new Error("Sign in to create a stopwatch");
 
       const now = new Date().toISOString();
       const entry = {
         userId: currentUser.uid,
         label: label.trim() || "Untitled Timer",
-        status: "running", // running | paused | stopped
+        status: startImmediately ? "running" : "paused",
         outcome: null, // null | "completed" | "not_completed"
         accumulatedMs: 0,
-        lapStartedAt: now,
+        lapStartedAt: startImmediately ? now : null,
         laps: [], // Array of { startedAt, endedAt, durationMs }
         createdAt: now,
         stoppedAt: null,
       };
 
-      // Optimistic UI
-      const tempId = `temp-${Date.now()}`;
-      setEntries((prev) => [{ ...entry, id: tempId }, ...prev]);
-
-      try {
-        if (db && isOnline) {
-          const docRef = await addDoc(collection(db, "stopwatches"), entry);
-          setEntries((prev) =>
-            prev.map((e) => (e.id === tempId ? { ...e, id: docRef.id } : e))
-          );
-        }
-      } catch (e) {
-        console.error("Error creating stopwatch:", e);
+      if (db && isOnline) {
+        // The listener includes pending writes with their permanent document IDs.
+        await addDoc(collection(db, "stopwatches"), entry);
+      } else {
+        const id = `temp-${crypto.randomUUID()}`;
+        setEntries((prev) => [{ ...entry, id }, ...prev]);
       }
     },
     [currentUser, isOnline]

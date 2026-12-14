@@ -22,7 +22,7 @@ export default function OutcomeDialog({ isOpen, onClose, onOutcome }) {
           <X size={20} />
         </button>
 
-        <h3 className="text-xl font-bold text-primary mb-6 text-center">
+        <h3 className="text-xl font-bold text-foreground mb-6 text-center">
           Task Outcome
         </h3>
 
@@ -32,7 +32,7 @@ export default function OutcomeDialog({ isOpen, onClose, onOutcome }) {
               onOutcome(true);
               onClose();
             }}
-            className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl font-bold text-white bg-green-500 hover:bg-green-600 transition-all shadow-lg shadow-green-500/25 active:scale-[0.98]"
+            className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl font-bold text-white bg-green-700 hover:bg-green-800 transition-all shadow-lg shadow-green-500/25 active:scale-[0.98]"
           >
             <CheckCircle size={20} /> Completed Successfully
           </button>
@@ -42,7 +42,7 @@ export default function OutcomeDialog({ isOpen, onClose, onOutcome }) {
               onOutcome(false);
               onClose();
             }}
-            className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl font-bold text-white bg-red-500 hover:bg-red-600 transition-all shadow-lg shadow-red-500/25 active:scale-[0.98]"
+            className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl font-bold text-white bg-red-700 hover:bg-red-800 transition-all shadow-lg shadow-red-500/25 active:scale-[0.98]"
           >
             <XCircle size={20} /> Not Completed
           </button>

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
+import React, { createContext, useContext, useState, useEffect, useLayoutEffect, useMemo } from "react";
 import { db } from "../lib/firebase";
 import {
   collection,
@@ -22,29 +22,33 @@ export function useTasks() {
 export function TaskProvider({ children }) {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [theme, setTheme] = useState(localStorage.getItem("theme") || "light");
+  const [preference, setPreference] = useState(() => localStorage.getItem("theme") || "light");
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const theme = preference === "dark" || (preference === "system" && systemDark) ? "dark" : "light";
   const isOnline = useNetworkStatus();
   const { currentUser } = useAuth();
 
-  // Theme Management
   useEffect(() => {
-    const root = window.document.documentElement;
-    root.classList.remove("light", "dark");
+    if (preference !== "system") return;
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => setSystemDark(query.matches);
+    query.addEventListener("change", sync);
+    sync();
+    return () => query.removeEventListener("change", sync);
+  }, [preference]);
 
-    if (theme === "system") {
-      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
-        .matches
-        ? "dark"
-        : "light";
-      root.classList.add(systemTheme);
-    } else {
-      root.classList.add(theme);
-    }
-    localStorage.setItem("theme", theme);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("dark", theme === "dark");
+    root.classList.toggle("light", theme === "light");
+    document.querySelector('meta[name="theme-color"]').content =
+      getComputedStyle(root).getPropertyValue(theme === "dark" ? "--background" : "--primary").trim();
   }, [theme]);
 
   const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+    const next = theme === "dark" ? "light" : "dark";
+    localStorage.setItem("theme", next);
+    setPreference(next);
   };
 
   // Load tasks from localStorage on mount

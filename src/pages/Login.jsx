@@ -47,7 +47,7 @@ export default function Login() {
             alt="Logo"
             className="w-16 h-16 mb-4 rounded-xl shadow-lg shadow-black/20"
           />
-          <h2 className="text-2xl font-bold bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">
+          <h2 className="text-2xl font-bold bg-linear-to-r from-primary to-lime-700 dark:to-accent bg-clip-text text-transparent">
             Welcome Back
           </h2>
           <p className="text-muted-foreground text-sm text-center mt-2">
@@ -56,7 +56,7 @@ export default function Login() {
         </div>
 
         {error && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 rounded-xl text-sm font-medium">
+          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 text-danger rounded-xl text-sm font-medium">
             {error}
           </div>
         )}
@@ -103,7 +103,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 bg-primary text-primary-foreground font-bold rounded-xl shadow-lg shadow-primary/25 hover:shadow-primary/40 hover:-translate-y-0.5 active:translate-y-0 active:shadow-none transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-6"
+            className="w-full py-3.5 bg-primary text-primary-foreground font-bold rounded-xl shadow-lg shadow-action-shadow/25 hover:shadow-action-shadow/40 hover:-translate-y-0.5 active:translate-y-0 active:shadow-none transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-6"
           >
             {loading ? "Logging In..." : "Log In"}
           </button>

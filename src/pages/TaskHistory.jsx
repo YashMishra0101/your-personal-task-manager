@@ -14,7 +14,7 @@ export default function TaskHistory() {
         <div className="space-y-6">
           <div className="flex items-center gap-3 px-1">
             <div className="h-1.5 w-1.5 rounded-full bg-primary"></div>
-            <h3 className="text-lg font-bold text-primary">
+            <h3 className="text-lg font-bold text-foreground">
               Task Records
             </h3>
             <div className="px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-bold">
@@ -33,7 +33,7 @@ export default function TaskHistory() {
           <div className="w-48 h-48 mb-6 bg-surface-hover rounded-full flex items-center justify-center border border-border text-muted-foreground">
             <History size={64} strokeWidth={1.5} />
           </div>
-          <h3 className="text-xl font-bold text-primary mb-2">
+          <h3 className="text-xl font-bold text-foreground mb-2">
             No task records yet
           </h3>
           <p className="text-muted-foreground max-w-xs mx-auto">

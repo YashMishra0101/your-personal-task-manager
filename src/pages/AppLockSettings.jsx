@@ -228,7 +228,7 @@ export default function AppLockSettings() {
                   <button
                     type="button"
                     onClick={handleDisable}
-                    className="px-4 py-2 bg-red-500 text-white rounded-xl text-sm font-semibold"
+                    className="px-4 py-2 bg-red-700 text-white rounded-xl text-sm font-semibold"
                   >
                     Disable App Lock
                   </button>

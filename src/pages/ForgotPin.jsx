@@ -89,7 +89,7 @@ export default function ForgotPin() {
           <div className="mx-auto mb-4 w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shadow-inner">
             {step === 1 ? <ShieldCheck size={32} /> : <LockKeyhole size={32} />}
           </div>
-          <h1 className="text-2xl font-black text-primary tracking-tight">
+          <h1 className="text-2xl font-black text-foreground tracking-tight">
             Forgot PIN
           </h1>
           <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
@@ -131,7 +131,7 @@ export default function ForgotPin() {
             <button
               type="submit"
               disabled={verifying || !password || !securityKey}
-              className="w-full py-4 mt-2 bg-primary text-primary-foreground rounded-2xl font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-primary/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
+              className="w-full py-4 mt-2 bg-primary text-primary-foreground rounded-2xl font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-action-shadow/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
             >
               <ShieldCheck size={18} />
               {verifying ? "Verifying Identity..." : "Continue to Reset"}
@@ -224,7 +224,7 @@ export default function ForgotPin() {
             <button
               type="submit"
               disabled={saving || !newPin || !confirmPin}
-              className="w-full py-4 mt-2 bg-primary text-primary-foreground rounded-2xl font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-primary/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
+              className="w-full py-4 mt-2 bg-primary text-primary-foreground rounded-2xl font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-action-shadow/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
             >
               <Save size={18} />
               {saving ? "Saving..." : "Save New PIN"}

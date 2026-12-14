@@ -80,7 +80,7 @@ export default function NoteDetails() {
       <Layout title="Note Not Found">
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="text-6xl mb-4">📝</div>
-          <h3 className="text-xl font-bold text-primary mb-2">Note Not Found</h3>
+          <h3 className="text-xl font-bold text-foreground mb-2">Note Not Found</h3>
           <p className="text-muted-foreground mb-6">
             The note you're looking for doesn't exist.
           </p>
@@ -118,7 +118,7 @@ export default function NoteDetails() {
             {!isEditing ? (
               <button
                 onClick={startEditing}
-                className="flex items-center gap-2 px-5 py-3 bg-primary/5 text-primary hover:bg-primary hover:text-white rounded-2xl transition-all font-semibold active:scale-95"
+                className="flex items-center gap-2 px-5 py-3 bg-primary/5 text-primary hover:bg-primary hover:text-primary-foreground rounded-2xl transition-all font-semibold active:scale-95"
               >
                 <Pencil size={18} />
                 <span>Edit</span>
@@ -136,7 +136,7 @@ export default function NoteDetails() {
 
             <button
               onClick={() => setShowDeleteDialog(true)}
-              className="flex items-center gap-2 px-5 py-3 bg-red-500/5 text-red-500 hover:bg-red-500 hover:text-white rounded-2xl transition-all font-semibold active:scale-95"
+              className="flex items-center gap-2 px-5 py-3 bg-red-500/5 text-danger hover:bg-red-700 hover:text-white rounded-2xl transition-all font-semibold active:scale-95"
             >
               <Trash2 size={18} />
               <span>Delete</span>
@@ -160,13 +160,13 @@ export default function NoteDetails() {
                   placeholder="Give it a title..."
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="w-full text-2xl sm:text-3xl font-bold bg-transparent outline-none border-none focus:ring-0 p-0 text-foreground placeholder:text-muted-foreground/30 tracking-tight leading-tight"
+                  className="w-full text-2xl sm:text-3xl font-bold bg-transparent rounded-sm border-none p-0 text-foreground placeholder:text-muted-foreground tracking-tight leading-tight"
                   autoFocus
                 />
               ) : (
                 <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight leading-tight text-foreground break-words">
                   {note.title || (
-                    <span className="text-muted-foreground/40 italic font-medium">
+                    <span className="text-muted-foreground italic font-medium">
                       Untitled Note
                     </span>
                   )}
@@ -188,7 +188,7 @@ export default function NoteDetails() {
                   value={formData.content}
                   onChange={(e) => setFormData({ ...formData, content: e.target.value })}
                   rows={10}
-                  className="w-full text-lg font-medium bg-transparent outline-none border-none focus:ring-0 p-0 resize-none leading-relaxed text-foreground placeholder:text-muted-foreground/30"
+                  className="w-full text-lg font-medium bg-transparent rounded-sm border-none p-0 resize-none leading-relaxed text-foreground placeholder:text-muted-foreground"
                 />
               ) : (
                 <p className={cn(
@@ -207,7 +207,7 @@ export default function NoteDetails() {
               <button
                 type="submit"
                 disabled={isSaving}
-                className="flex items-center gap-2 px-8 py-4 bg-primary text-primary-foreground rounded-2xl font-bold shadow-lg shadow-primary/20 hover:shadow-primary/40 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 px-8 py-4 bg-primary text-primary-foreground rounded-2xl font-bold shadow-lg shadow-action-shadow/20 hover:shadow-action-shadow/40 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Save size={18} strokeWidth={2.5} />
                 <span>{isSaving ? "Saving..." : "Save Changes"}</span>
@@ -222,12 +222,12 @@ export default function NoteDetails() {
               {updatedDate && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground uppercase tracking-widest pl-1">
-                    <div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
+                    <div className="w-1.5 h-1.5 rounded-full bg-primary"></div>
                     Last Updated
                   </div>
                   <div className="bg-surface p-6 rounded-3xl border border-border/60 shadow-sm h-full flex flex-col justify-center min-h-[120px]">
                     <div className="flex items-center gap-5">
-                      <div className="p-4 bg-blue-500/10 rounded-2xl text-blue-600 shrink-0">
+                      <div className="p-4 bg-secondary rounded-2xl text-secondary-foreground shrink-0">
                         <CalendarCheck size={28} strokeWidth={1.5} />
                       </div>
                       <div>
@@ -248,12 +248,12 @@ export default function NoteDetails() {
               {createdDate && (
                 <div className="space-y-3 mt-6 md:mt-0">
                   <div className="flex items-center gap-2 text-sm font-bold text-muted-foreground uppercase tracking-widest pl-1">
-                    <div className="w-1.5 h-1.5 rounded-full bg-purple-500"></div>
+                    <div className="w-1.5 h-1.5 rounded-full bg-primary"></div>
                     Created On
                   </div>
                   <div className="bg-surface p-6 rounded-3xl border border-border/60 shadow-sm h-full flex flex-col justify-center min-h-[120px]">
                     <div className="flex items-center gap-5">
-                      <div className="p-4 bg-purple-500/10 rounded-2xl text-purple-600 shrink-0">
+                      <div className="p-4 bg-secondary rounded-2xl text-secondary-foreground shrink-0">
                         <CalendarCheck size={28} strokeWidth={1.5} />
                       </div>
                       <div>
