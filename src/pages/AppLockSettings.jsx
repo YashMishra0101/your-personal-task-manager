@@ -47,7 +47,7 @@ export default function AppLockSettings() {
       }
       setIsVerified(true);
       toast.success("Identity verified");
-    } catch {
+    } catch (error) {
       toast.error("Verification failed");
     } finally {
       setVerifying(false);
@@ -79,7 +79,7 @@ export default function AppLockSettings() {
       toast.success("App Lock settings updated");
       setPin("");
       setConfirmPin("");
-    } catch {
+    } catch (error) {
       toast.error("Failed to update App Lock");
     } finally {
       setSaving(false);
@@ -94,7 +94,7 @@ export default function AppLockSettings() {
     try {
       await disableAppLock();
       toast.success("App Lock disabled");
-    } catch {
+    } catch (error) {
       toast.error("Failed to disable App Lock");
     }
   };

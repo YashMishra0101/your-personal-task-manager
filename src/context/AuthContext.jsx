@@ -284,7 +284,10 @@ export function AuthProvider({ children }) {
   }
 
   useEffect(() => {
-    if (!auth) return;
+    if (!auth) {
+      setLoading(false);
+      return;
+    }
 
     // Safety timeout: if Firebase Auth hasn't resolved within 2 s (e.g. offline),
     // release the loading gate and trust the eagerly-loaded localStorage state.
@@ -342,8 +345,6 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    // Reset the device list as its Firestore subscription changes.
-    /* eslint-disable react-hooks/set-state-in-effect */
     if (!db || !currentUser || !isSecurityVerified) {
       setDeviceSessions([]);
       setDeviceSessionsLoading(false);
@@ -351,7 +352,6 @@ export function AuthProvider({ children }) {
     }
 
     setDeviceSessionsLoading(true);
-    /* eslint-enable react-hooks/set-state-in-effect */
     const sessionsQuery = query(
       collection(db, "deviceSessions"),
       where("userId", "==", currentUser.uid)

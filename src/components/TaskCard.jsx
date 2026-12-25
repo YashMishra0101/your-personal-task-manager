@@ -49,7 +49,7 @@ export default function TaskCard({
       } else {
         setShowOutcomeDialog(true);
       }
-    } catch {
+    } catch (error) {
       toast.error("Failed to update task");
     }
   };
@@ -58,7 +58,7 @@ export default function TaskCard({
     try {
       await markTaskOutcome(task.id, isSuccessful);
       toast.success(isSuccessful ? "Task completed successfully" : "Task marked as not completed");
-    } catch {
+    } catch (error) {
       toast.error("Failed to update task");
     }
   };

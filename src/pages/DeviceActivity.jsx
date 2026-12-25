@@ -45,6 +45,7 @@ export default function DeviceActivity() {
     const loggedOut = deviceSessions.filter(
       (s) => s.status === "logged_out"
     ).length;
+    const currentDevice = deviceSessions.find((s) => s.isCurrentSession);
     return {
       total: deviceSessions.length,
       active: activeSessionCount,

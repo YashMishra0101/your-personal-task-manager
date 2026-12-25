@@ -9,12 +9,6 @@ export default function InstallPrompt() {
     const handler = (e) => {
       // Prevent the mini-infobar from appearing on mobile
       e.preventDefault();
-      if (window.matchMedia("(display-mode: standalone)").matches) return;
-
-      const dismissedAt = Number(localStorage.getItem("installPromptDismissed"));
-      const dismissalPeriod = 7 * 24 * 60 * 60 * 1000;
-      if (dismissedAt && Date.now() - dismissedAt < dismissalPeriod) return;
-
       // Stash the event so it can be triggered later
       setDeferredPrompt(e);
       // Show our custom install prompt
@@ -22,6 +16,11 @@ export default function InstallPrompt() {
     };
 
     window.addEventListener("beforeinstallprompt", handler);
+
+    // Check if app is already installed
+    if (window.matchMedia("(display-mode: standalone)").matches) {
+      setShowPrompt(false);
+    }
 
     return () => {
       window.removeEventListener("beforeinstallprompt", handler);
@@ -49,6 +48,18 @@ export default function InstallPrompt() {
     // Remember dismissal for 7 days
     localStorage.setItem("installPromptDismissed", Date.now().toString());
   };
+
+  // Don't show if dismissed in last 7 days
+  useEffect(() => {
+    const dismissed = localStorage.getItem("installPromptDismissed");
+    if (dismissed) {
+      const dismissedTime = parseInt(dismissed);
+      const sevenDays = 7 * 24 * 60 * 60 * 1000;
+      if (Date.now() - dismissedTime < sevenDays) {
+        setShowPrompt(false);
+      }
+    }
+  }, []);
 
   if (!showPrompt || !deferredPrompt) return null;
 

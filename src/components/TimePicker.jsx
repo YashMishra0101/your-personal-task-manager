@@ -14,8 +14,6 @@ export default function TimePicker({ value, onChange, placeholder = "Select time
     if (value) {
       const [h, m] = value.split(":");
       const hrRef = parseInt(h, 10);
-      // Reset the editable time selection when the picker or its input changes.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMinutes(m || "00");
       if (hrRef >= 12) {
         setPeriod("PM");

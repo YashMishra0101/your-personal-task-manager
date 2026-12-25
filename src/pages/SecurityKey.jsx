@@ -23,7 +23,7 @@ export default function SecurityKey() {
     try {
       await verifySecurityKey(key.trim());
       navigate("/");
-    } catch {
+    } catch (err) {
       const newAttemptsLeft = attemptsLeft - 1;
       setAttemptsLeft(newAttemptsLeft);
 

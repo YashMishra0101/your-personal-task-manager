@@ -56,8 +56,6 @@ export function TaskProvider({ children }) {
 
   useEffect(() => {
     if (!taskCacheKey) {
-      // Keep account-scoped cached tasks out of the signed-out view.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setTasks([]);
       return;
     }
@@ -83,11 +81,10 @@ export function TaskProvider({ children }) {
     }
   }, [taskCacheKey, tasks, loading]);
 
-  // Firebase real-time listener scoped strictly to the signed-in user
+  // Firebase real-time listener (supports legacy tasks without `userId` until backfilled)
   useEffect(() => {
     if (!db) {
       console.warn("Firebase not initialized, using local storage only");
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- No Firestore subscription will clear loading.
       setLoading(false);
       return;
     }
@@ -98,39 +95,70 @@ export function TaskProvider({ children }) {
       return;
     }
 
-    setLoading(true);
-    try {
-      const q = query(
+    let activeUnsubscribe = null;
+    let isCancelled = false;
+
+    const handleSnapshot = (snapshot) => {
+      const tasksData = snapshot.docs
+        .map((d) => ({
+          id: d.id,
+          ...d.data(),
+        }))
+        .filter((t) => !t.userId || t.userId === currentUser.uid);
+
+      tasksData.sort((a, b) => {
+        const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return timeB - timeA;
+      });
+      setTasks(tasksData);
+      setLoading(false);
+
+      localStorage.setItem(`tasks:${currentUser.uid}`, JSON.stringify(tasksData));
+    };
+
+    const subscribeScoped = () => {
+      const scopedQuery = query(
         collection(db, "tasks"),
         where("userId", "==", currentUser.uid)
       );
-      const unsubscribe = onSnapshot(
-        q,
-        (snapshot) => {
-          const tasksData = snapshot.docs.map((doc) => ({
-            id: doc.id,
-            ...doc.data(),
-          }));
-          tasksData.sort((a, b) => {
-            const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-            const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-            return timeB - timeA;
-          });
-          setTasks(tasksData);
-          setLoading(false);
-
-          localStorage.setItem(`tasks:${currentUser.uid}`, JSON.stringify(tasksData));
-        },
+      activeUnsubscribe = onSnapshot(
+        scopedQuery,
+        handleSnapshot,
         (error) => {
+          console.error("Firebase scoped tasks snapshot error:", error);
+          setLoading(false);
+        }
+      );
+    };
+
+    setLoading(true);
+    try {
+      // Load signed-in tasks including legacy documents that lack a `userId` field.
+      // If strict ownership-only Firestore rules reject the unfiltered query, fall
+      // back to the `userId`-scoped query automatically.
+      activeUnsubscribe = onSnapshot(
+        collection(db, "tasks"),
+        handleSnapshot,
+        (error) => {
+          if (error?.code === "permission-denied" && !isCancelled) {
+            if (activeUnsubscribe) activeUnsubscribe();
+            subscribeScoped();
+            return;
+          }
           console.error("Firebase snapshot error:", error);
           setLoading(false);
         }
       );
-      return unsubscribe;
     } catch (e) {
       console.error("Firebase init error:", e);
       setLoading(false);
     }
+
+    return () => {
+      isCancelled = true;
+      if (activeUnsubscribe) activeUnsubscribe();
+    };
   }, [currentUser?.uid]);
 
   const addTask = async (task) => {

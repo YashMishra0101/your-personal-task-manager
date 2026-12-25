@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { LogIn } from "lucide-react";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState(location.state?.email || "");

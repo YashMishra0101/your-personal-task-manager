@@ -42,8 +42,6 @@ export default function EditTask() {
   useEffect(() => {
     const task = tasks.find((t) => t.id === id);
     if (task) {
-      // Refresh the editable draft when the task changes in the data source.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setTitle(task.title);
       setDescription(task.description || "");
       setIncludeLastDay(
