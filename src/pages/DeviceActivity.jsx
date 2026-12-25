@@ -45,7 +45,6 @@ export default function DeviceActivity() {
     const loggedOut = deviceSessions.filter(
       (s) => s.status === "logged_out"
     ).length;
-    const currentDevice = deviceSessions.find((s) => s.isCurrentSession);
     return {
       total: deviceSessions.length,
       active: activeSessionCount,
@@ -155,7 +154,11 @@ export default function DeviceActivity() {
                     )}
                   >
                     <ShieldCheck size={12} />
-                    {session.status === "active" ? "Active" : "Logged Out"}
+                    {session.status === "active"
+                      ? "Active"
+                      : session.status === "expired"
+                      ? "Expired"
+                      : "Logged Out"}
                   </span>
                 </div>
 

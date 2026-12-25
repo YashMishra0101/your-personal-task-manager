@@ -138,9 +138,10 @@ export function AuthProvider({ children }) {
       const sessionSnap = await getDoc(doc(db, "deviceSessions", storedSessionId));
       if (sessionSnap.exists()) {
         const session = sessionSnap.data();
+        const wrongOwner = session.userId !== userId;
         const remotelyLoggedOut = session.status !== "active";
-        
-        if (remotelyLoggedOut || isSessionExpired(session)) {
+
+        if (wrongOwner || remotelyLoggedOut || isSessionExpired(session)) {
           clearSecurityVerification();
           clearActiveSession();
           return false;
@@ -159,8 +160,12 @@ export function AuthProvider({ children }) {
       storeActiveSession(userId, storedSessionId);
       return true;
     } catch (error) {
-      // CRITICAL FIX: If the DB fetch fails due to network, permissions, cache, etc.,
-      // DO NOT force logout. Trust the persistent local storage session markers to allow a seamless refresh!
+      if (error?.code === "permission-denied") {
+        clearSecurityVerification();
+        clearActiveSession();
+        return false;
+      }
+      // Preserve offline/transient refresh continuity without wiping local markers.
       console.warn("Non-fatal: Could not verify session against DB. Trusting persistent local session.", error);
       return true;
     }
@@ -174,9 +179,11 @@ export function AuthProvider({ children }) {
     let existing = sessionStorage.getItem(CLIENT_SESSION_ID_KEY);
     if (existing) return existing;
 
-    const generated = `${userId}-${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 10)}`;
+    const suffix =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("")}`;
+    const generated = `${userId}-${suffix}`;
     sessionStorage.setItem(CLIENT_SESSION_ID_KEY, generated);
     return generated;
   }
@@ -204,6 +211,7 @@ export function AuthProvider({ children }) {
         // Check Firestore: has this tab already created an active session?
         const existingQuery = query(
           collection(db, "deviceSessions"),
+          where("userId", "==", user.uid),
           where("clientSessionId", "==", clientSessionId),
           limit(1)
         );
@@ -276,10 +284,7 @@ export function AuthProvider({ children }) {
   }
 
   useEffect(() => {
-    if (!auth) {
-      setLoading(false);
-      return;
-    }
+    if (!auth) return;
 
     // Safety timeout: if Firebase Auth hasn't resolved within 2 s (e.g. offline),
     // release the loading gate and trust the eagerly-loaded localStorage state.
@@ -337,6 +342,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    // Reset the device list as its Firestore subscription changes.
+    /* eslint-disable react-hooks/set-state-in-effect */
     if (!db || !currentUser || !isSecurityVerified) {
       setDeviceSessions([]);
       setDeviceSessionsLoading(false);
@@ -344,6 +351,7 @@ export function AuthProvider({ children }) {
     }
 
     setDeviceSessionsLoading(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
     const sessionsQuery = query(
       collection(db, "deviceSessions"),
       where("userId", "==", currentUser.uid)
@@ -380,7 +388,10 @@ export function AuthProvider({ children }) {
     if (duplicateCleanupInFlightRef.current) return;
 
     const activeWithClientId = deviceSessions.filter(
-      (session) => session.status === "active" && session.clientSessionId
+      (session) =>
+        session.userId === currentUser.uid &&
+        session.status === "active" &&
+        session.clientSessionId
     );
     if (activeWithClientId.length < 2) return;
 
@@ -510,7 +521,15 @@ export function AuthProvider({ children }) {
 
       if (securitySnap.exists()) {
         const validKey = securitySnap.data().securityKey;
-        if (inputKey === validKey) {
+        const matched =
+          typeof validKey === "string" &&
+          typeof inputKey === "string" &&
+          validKey.length === inputKey.length &&
+          Array.from(validKey).reduce(
+            (diff, ch, i) => diff | (ch.charCodeAt(0) ^ inputKey.charCodeAt(i)),
+            0
+          ) === 0;
+        if (matched) {
           const sessionId = await createDeviceSession(authenticatedUser, {
             secondFactorVerified: true,
           });
@@ -550,6 +569,24 @@ export function AuthProvider({ children }) {
       clearActiveSession();
     }
     sessionStorage.removeItem(CLIENT_SESSION_ID_KEY);
+    sessionStorage.removeItem("appLockUnlockedSession");
+    localStorage.removeItem("appLockUnlockedUntil");
+    localStorage.removeItem(LAST_AUTH_USER_KEY);
+    localStorage.removeItem("tasks");
+    if (currentUser?.uid) {
+      localStorage.removeItem(`tasks:${currentUser.uid}`);
+    }
+    if (typeof window !== "undefined" && "caches" in window) {
+      try {
+        await Promise.all([
+          window.caches.delete("firestore-cache"),
+          window.caches.delete("firebase-auth-cache"),
+        ]);
+      } catch (e) {
+        console.warn("Could not clear legacy caches on logout:", e);
+      }
+    }
+    setLastKnownUserId(null);
     setIsSecurityVerified(false);
     clearSecurityVerification();
     return signOut(auth);

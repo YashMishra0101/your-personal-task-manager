@@ -1,0 +1,161 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasValidOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function hasValidOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidTask(data) {
+      return data.userId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 500
+        && hasValidOptionalString(data, 'description', 10000)
+        && (!('completed' in data) || data.completed is bool)
+        && (!('isUnsuccessful' in data) || data.isUnsuccessful is bool)
+        && (!('progressDisabled' in data) || data.progressDisabled is bool)
+        && (!('includeLastDay' in data) || data.includeLastDay is bool)
+        && hasValidOptionalNumber(data, 'completionPercentage', 0, 100)
+        && (!('subtasks' in data) || data.subtasks == null || (data.subtasks is list && data.subtasks.size() <= 200))
+        && hasValidOptionalString(data, 'deadline', 64)
+        && hasValidOptionalString(data, 'dateValue', 32)
+        && hasValidOptionalString(data, 'timeValue', 32)
+        && hasValidOptionalString(data, 'createdAt', 64)
+        && hasValidOptionalString(data, 'completedAt', 64)
+        && (!('manualOrder' in data) || data.manualOrder == null || (data.manualOrder is int && data.manualOrder >= 0));
+    }
+
+    function isValidNote(data) {
+      return data.userId == request.auth.uid
+        && hasValidOptionalString(data, 'title', 300)
+        && data.content is string
+        && data.content.size() <= 50000
+        && hasValidOptionalString(data, 'color', 32)
+        && hasValidOptionalString(data, 'createdAt', 64)
+        && hasValidOptionalString(data, 'updatedAt', 64);
+    }
+
+    function isValidStopwatch(data) {
+      return data.userId == request.auth.uid
+        && data.label is string
+        && data.label.size() <= 100
+        && data.status in ['running', 'paused', 'stopped']
+        && (!('outcome' in data) || data.outcome == null || data.outcome in ['completed', 'not_completed'])
+        && data.accumulatedMs is number
+        && data.accumulatedMs >= 0
+        && (!('laps' in data) || (data.laps is list && data.laps.size() <= 1000))
+        && hasValidOptionalString(data, 'lapStartedAt', 64)
+        && hasValidOptionalString(data, 'createdAt', 64)
+        && hasValidOptionalString(data, 'stoppedAt', 64);
+    }
+
+    function isValidDeviceSession(data) {
+      return data.userId == request.auth.uid
+        && data.status in ['active', 'logged_out', 'expired']
+        && hasValidOptionalString(data, 'clientSessionId', 200)
+        && hasValidOptionalString(data, 'authenticationState', 64)
+        && (!('passwordVerified' in data) || data.passwordVerified is bool)
+        && (!('securityKeyVerified' in data) || data.securityKeyVerified is bool)
+        && hasValidOptionalString(data, 'logoutReason', 64)
+        && hasValidOptionalString(data, 'deviceType', 64)
+        && hasValidOptionalString(data, 'browser', 64)
+        && hasValidOptionalString(data, 'os', 64)
+        && hasValidOptionalString(data, 'platform', 128)
+        && hasValidOptionalString(data, 'language', 32)
+        && hasValidOptionalString(data, 'timezone', 64)
+        && hasValidOptionalString(data, 'userAgent', 512)
+        && hasValidOptionalString(data, 'sessionKey', 256);
+    }
+
+    // Tasks: strictly scoped to the owning user.
+    // NOTE: Before deploying these rules, backfill `userId` onto any legacy
+    // task documents created before ownership scoping was added.
+    match /tasks/{taskId} {
+      allow read, delete: if isOwner(resource.data.userId);
+      allow create: if isSignedIn() && isValidTask(request.resource.data);
+      allow update: if isOwner(resource.data.userId)
+        && request.resource.data.userId == resource.data.userId
+        && isValidTask(request.resource.data);
+    }
+
+    // Notes: strictly scoped to the owning user.
+    match /notes/{noteId} {
+      allow read, delete: if isOwner(resource.data.userId);
+      allow create: if isSignedIn() && isValidNote(request.resource.data);
+      allow update: if isOwner(resource.data.userId)
+        && request.resource.data.userId == resource.data.userId
+        && isValidNote(request.resource.data);
+    }
+
+    // Stopwatches: strictly scoped to the owning user.
+    match /stopwatches/{stopwatchId} {
+      allow read, delete: if isOwner(resource.data.userId);
+      allow create: if isSignedIn() && isValidStopwatch(request.resource.data);
+      allow update: if isOwner(resource.data.userId)
+        && request.resource.data.userId == resource.data.userId
+        && isValidStopwatch(request.resource.data);
+    }
+
+    // Device sessions: strictly scoped to the owning user.
+    match /deviceSessions/{sessionId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isSignedIn() && isValidDeviceSession(request.resource.data);
+      allow update: if isOwner(resource.data.userId)
+        && request.resource.data.userId == resource.data.userId
+        && isValidDeviceSession(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Local app lock configuration: strictly scoped to the owning user.
+    // App lock is a local privacy control, NOT a backend authorization boundary.
+    match /applock/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && (!('enabled' in request.resource.data) || request.resource.data.enabled is bool)
+        && (!('pinLength' in request.resource.data) || request.resource.data.pinLength in [4, 6, 8])
+        && (!('lockMode' in request.resource.data) || request.resource.data.lockMode in ['every_open', 'on_close', 'h6', 'h24', 'm1', 'm2', 'm3'])
+        && hasValidOptionalString(request.resource.data, 'pinSalt', 128)
+        && hasValidOptionalString(request.resource.data, 'pinHash', 128);
+      allow delete: if false;
+    }
+
+    // User profiles (e.g., FCM token storage for future alarm integration).
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && hasValidOptionalString(request.resource.data, 'fcmToken', 4096);
+      allow delete: if false;
+    }
+
+    // Legacy client-side security key check compatibility.
+    // Architectural note: Reading a shared secret on the client cannot enforce
+    // true second-factor authorization. Migrate to server-side verification
+    // (Firebase Auth MFA or a verified Cloud Function) and then set allow read: if false.
+    match /security/key {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+
+    // Default deny for everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

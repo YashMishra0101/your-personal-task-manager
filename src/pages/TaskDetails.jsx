@@ -41,6 +41,8 @@ export default function TaskDetails() {
   useEffect(() => {
     const foundTask = tasks.find((t) => t.id === id);
     if (foundTask) {
+      // Keep the detail draft synchronized with the latest task snapshot.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setTask(foundTask);
       setCompletionPercentage(
         typeof foundTask.completionPercentage === "number"
@@ -66,7 +68,7 @@ export default function TaskDetails() {
         subtasks: updatedSubtasks,
       });
       toast.success("Subtask updated");
-    } catch (error) {
+    } catch {
       toast.error("Failed to update subtask");
     }
   };
@@ -129,7 +131,7 @@ export default function TaskDetails() {
     try {
       await markTaskOutcome(task.id, isSuccessful);
       toast.success(isSuccessful ? "Task completed successfully" : "Task marked as not completed");
-    } catch (error) {
+    } catch {
       toast.error("Failed to update task");
     }
   };
@@ -138,7 +140,7 @@ export default function TaskDetails() {
     try {
       await toggleTaskCompletion(task.id, true);
       toast.success("Task reactivated");
-    } catch (error) {
+    } catch {
       toast.error("Failed to reactivate task");
     }
   };
@@ -148,7 +150,7 @@ export default function TaskDetails() {
       await deleteTask(task.id);
       toast.success("Task deleted");
       navigate("/");
-    } catch (error) {
+    } catch {
       toast.error("Failed to delete task");
     }
   };
@@ -161,7 +163,7 @@ export default function TaskDetails() {
         completionPercentage: completionPercentage,
       });
       toast.success("Task progress updated");
-    } catch (error) {
+    } catch {
       toast.error("Failed to update task progress");
     } finally {
       setIsSavingProgress(false);
@@ -176,7 +178,7 @@ export default function TaskDetails() {
       await updateTask(task.id, { progressDisabled: next });
       setProgressDisabled(next);
       toast.success(next ? "Task progress tracking disabled" : "Task progress tracking enabled");
-    } catch (error) {
+    } catch {
       toast.error("Failed to update progress setting");
     } finally {
       setIsTogglingProgress(false);

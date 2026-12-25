@@ -4,11 +4,11 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { LogIn } from "lucide-react";
 
 export default function Login() {
-  const { login, logout } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState(location.state?.email || "");
-  const [password, setPassword] = useState(location.state?.password || "");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -19,16 +19,19 @@ export default function Login() {
       setError("");
       setLoading(true);
       await login(email, password);
-      navigate("/security-check", { state: { email, password } });
+      setPassword("");
+      navigate("/security-check", { state: { email } });
     } catch (e) {
+      const authCode = e.cause?.code || e.code;
       if (e.message && e.message.includes("Device limit reached")) {
         setError(e.message);
       } else if (
-        e.code === "auth/wrong-password" ||
-        e.code === "auth/user-not-found"
+        authCode === "auth/wrong-password" ||
+        authCode === "auth/user-not-found" ||
+        authCode === "auth/invalid-credential"
       ) {
         setError("Invalid email or password.");
-      } else if (e.code === "auth/too-many-requests") {
+      } else if (authCode === "auth/too-many-requests") {
         setError("Too many failed login attempts. Please try again later.");
       } else {
         setError("Failed to log in. Please check your credentials.");

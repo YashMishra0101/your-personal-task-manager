@@ -5,13 +5,11 @@ import {
   addDoc,
   onSnapshot,
   query,
-  orderBy,
   doc,
   updateDoc,
   deleteDoc,
   where,
 } from "firebase/firestore";
-import { useNetworkStatus } from "../hooks/useNetworkStatus";
 import { useAuth } from "./AuthContext";
 
 const NoteContext = createContext();
@@ -23,7 +21,6 @@ export function useNotes() {
 export function NoteProvider({ children }) {
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const isOnline = useNetworkStatus();
   const { currentUser } = useAuth();
 
 
@@ -32,6 +29,8 @@ export function NoteProvider({ children }) {
   useEffect(() => {
     if (!db || !currentUser) {
       if (!currentUser) {
+        // Clear the previous user's notes when the listener is removed.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setNotes([]);
         setLoading(false);
       }
@@ -73,12 +72,12 @@ export function NoteProvider({ children }) {
     if (!currentUser) return;
 
     const newNote = {
-      title: note.title || "",
-      content: note.content || "",
+      title: typeof note.title === "string" ? note.title.slice(0, 300) : "",
+      content: typeof note.content === "string" ? note.content.slice(0, 50000) : "",
       userId: currentUser.uid,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      color: note.color || "default",
+      color: typeof note.color === "string" ? note.color.slice(0, 32) : "default",
     };
 
     try {
@@ -92,8 +91,14 @@ export function NoteProvider({ children }) {
   };
 
   const updateNote = async (noteId, updates) => {
+    if (!currentUser?.uid || !noteId) return;
+    const allowedFields = {};
+    if (typeof updates?.title === "string") allowedFields.title = updates.title.slice(0, 300);
+    if (typeof updates?.content === "string") allowedFields.content = updates.content.slice(0, 50000);
+    if (typeof updates?.color === "string") allowedFields.color = updates.color.slice(0, 32);
+
     const updatedAt = new Date().toISOString();
-    const finalUpdates = { ...updates, updatedAt };
+    const finalUpdates = { ...allowedFields, updatedAt };
 
     try {
       if (db) {
@@ -106,6 +111,7 @@ export function NoteProvider({ children }) {
   };
 
   const deleteNote = async (noteId) => {
+    if (!currentUser?.uid || !noteId) return;
     try {
       if (db) {
         const noteRef = doc(db, "notes", noteId);

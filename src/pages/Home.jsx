@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { useTasks } from "../context/TaskContext";
 import Layout from "../components/Layout";
 import TaskCard from "../components/TaskCard";
@@ -22,7 +22,7 @@ export default function Home() {
     return isNotCompleted && matchesSearch;
   });
   const tasksWithDeadlines = activeTasks.filter((t) => t.deadline);
-  const orderedActiveTasks = useMemo(() => {
+  const orderedActiveTasks = (() => {
     // Context already sorts by manualOrder → createdAt desc.
     // We only need to overlay the ephemeral drag order (localOrderIds).
     if (localOrderIds.length === 0) return activeTasks;
@@ -36,7 +36,7 @@ export default function Home() {
       .concat(contextOrder.filter((taskId) => !localOrderIds.includes(taskId)));
 
     return mergedOrder.map((taskId) => taskById.get(taskId)).filter(Boolean);
-  }, [activeTasks, localOrderIds]);
+  })();
 
   // Group tasks by date
   const groupTasksByDate = (tasksList) => {
@@ -61,8 +61,6 @@ export default function Home() {
     // Sort by date (newest first)
     return Object.values(grouped).sort((a, b) => b.date - a.date);
   };
-
-  const tasksByDate = groupTasksByDate(activeTasks);
 
   const handleDragStart = (taskId) => {
     setDraggedTaskId(taskId);
