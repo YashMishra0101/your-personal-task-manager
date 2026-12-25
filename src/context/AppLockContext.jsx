@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   doc,
   getDoc,
@@ -27,6 +27,23 @@ const LOCK_OPTIONS = {
 
 const UNLOCKED_UNTIL_KEY = "appLockUnlockedUntil";
 const SESSION_UNLOCKED_KEY = "appLockUnlockedSession";
+
+function getUnlockedUntilKey(userId) {
+  return `${UNLOCKED_UNTIL_KEY}:${userId}`;
+}
+
+function getSessionUnlockedKey(userId) {
+  return `${SESSION_UNLOCKED_KEY}:${userId}`;
+}
+
+function clearUnlockWindow(userId) {
+  localStorage.removeItem(UNLOCKED_UNTIL_KEY);
+  sessionStorage.removeItem(SESSION_UNLOCKED_KEY);
+  if (userId) {
+    localStorage.removeItem(getUnlockedUntilKey(userId));
+    sessionStorage.removeItem(getSessionUnlockedKey(userId));
+  }
+}
 
 function getAppLockCacheKey(userId) {
   return `${APP_LOCK_CACHE_PREFIX}${userId}`;
@@ -61,16 +78,17 @@ function persistCachedConfig(userId, config) {
   localStorage.setItem(getAppLockCacheKey(userId), JSON.stringify(cacheableConfig));
 }
 
-function resolveUnlockedState(config) {
+function resolveUnlockedState(config, userId) {
   if (!config?.enabled) return true;
+  if (!userId) return false;
 
   const mode = LOCK_OPTIONS[config.lockMode] || LOCK_OPTIONS.every_open;
   if (mode.useSession) {
-    return sessionStorage.getItem(SESSION_UNLOCKED_KEY) === "1";
+    return sessionStorage.getItem(getSessionUnlockedKey(userId)) === "1";
   }
 
   if (mode.ttlMs > 0) {
-    const unlockedUntil = Number(localStorage.getItem(UNLOCKED_UNTIL_KEY) || 0);
+    const unlockedUntil = Number(localStorage.getItem(getUnlockedUntilKey(userId)) || 0);
     return unlockedUntil > Date.now();
   }
 
@@ -84,19 +102,20 @@ export function useAppLock() {
 }
 
 export function AppLockProvider({ children }) {
-  const { currentUser, isSecurityVerified } = useAuth();
+  const { currentUser, isSecurityVerified, authLoading } = useAuth();
   const bootstrapUserId = isSecurityVerified ? currentUser?.uid : null;
   const remoteUserId = bootstrapUserId;
+  const lastUserIdRef = useRef(bootstrapUserId);
   const initialCachedConfig = getCachedConfig(bootstrapUserId);
   const [config, setConfig] = useState(initialCachedConfig);
   const [configUserId, setConfigUserId] = useState(bootstrapUserId);
   const [loading, setLoading] = useState(
-    () => !!bootstrapUserId && !initialCachedConfig
+    () => (authLoading && !bootstrapUserId) || (!!bootstrapUserId && !initialCachedConfig)
   );
   const [isUnlocked, setIsUnlocked] = useState(() =>
     bootstrapUserId
       ? initialCachedConfig
-        ? resolveUnlockedState(initialCachedConfig)
+        ? resolveUnlockedState(initialCachedConfig, bootstrapUserId)
         : false
       : true
   );
@@ -108,12 +127,15 @@ export function AppLockProvider({ children }) {
 
   useEffect(() => {
     let cancelled = false;
-    const cachedConfig = getCachedConfig(bootstrapUserId);
 
     const load = async () => {
       if (!bootstrapUserId || !db) {
-        localStorage.removeItem(UNLOCKED_UNTIL_KEY);
-        sessionStorage.removeItem(SESSION_UNLOCKED_KEY);
+        if (authLoading && db) {
+          setLoading(true);
+          return;
+        }
+        clearUnlockWindow(lastUserIdRef.current);
+        lastUserIdRef.current = null;
         setConfig(null);
         setIsUnlocked(true);
         setLoading(false);
@@ -121,9 +143,12 @@ export function AppLockProvider({ children }) {
         return;
       }
 
+      lastUserIdRef.current = bootstrapUserId;
+      const cachedConfig = getCachedConfig(bootstrapUserId);
+
       if (cachedConfig) {
         setConfig(cachedConfig);
-        setIsUnlocked(resolveUnlockedState(cachedConfig));
+        setIsUnlocked(resolveUnlockedState(cachedConfig, bootstrapUserId));
         setLoading(false);
       } else {
         setConfig(null);
@@ -150,7 +175,7 @@ export function AppLockProvider({ children }) {
             };
         persistCachedConfig(remoteUserId, incoming);
         setConfig(incoming);
-        setIsUnlocked(resolveUnlockedState(incoming));
+        setIsUnlocked(resolveUnlockedState(incoming, remoteUserId));
       } catch (error) {
         console.error("Failed to load app lock config:", error);
       } finally {
@@ -163,20 +188,20 @@ export function AppLockProvider({ children }) {
 
     load();
     return () => { cancelled = true; };
-  }, [appLockDocRef, bootstrapUserId, remoteUserId]);
+  }, [appLockDocRef, authLoading, bootstrapUserId, remoteUserId]);
 
-  const applyUnlockWindow = (lockMode) => {
+  const applyUnlockWindow = (lockMode, userId = remoteUserId) => {
     const mode = LOCK_OPTIONS[lockMode] || LOCK_OPTIONS.every_open;
-    localStorage.removeItem(UNLOCKED_UNTIL_KEY);
-    sessionStorage.removeItem(SESSION_UNLOCKED_KEY);
+    clearUnlockWindow(userId);
+    if (!userId) return;
 
     if (mode.useSession) {
-      sessionStorage.setItem(SESSION_UNLOCKED_KEY, "1");
+      sessionStorage.setItem(getSessionUnlockedKey(userId), "1");
       return;
     }
 
     if (mode.ttlMs > 0) {
-      localStorage.setItem(UNLOCKED_UNTIL_KEY, String(Date.now() + mode.ttlMs));
+      localStorage.setItem(getUnlockedUntilKey(userId), String(Date.now() + mode.ttlMs));
     }
   };
 
@@ -240,8 +265,7 @@ export function AppLockProvider({ children }) {
       ...nextConfig,
     }));
     setIsUnlocked(true);
-    localStorage.removeItem(UNLOCKED_UNTIL_KEY);
-    sessionStorage.removeItem(SESSION_UNLOCKED_KEY);
+    clearUnlockWindow(remoteUserId || lastUserIdRef.current);
     return true;
   };
 
@@ -257,8 +281,7 @@ export function AppLockProvider({ children }) {
 
   const lockNow = () => {
     setIsUnlocked(false);
-    localStorage.removeItem(UNLOCKED_UNTIL_KEY);
-    sessionStorage.removeItem(SESSION_UNLOCKED_KEY);
+    clearUnlockWindow(remoteUserId || lastUserIdRef.current);
   };
 
   const configReady = configUserId === bootstrapUserId;
