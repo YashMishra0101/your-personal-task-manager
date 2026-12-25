@@ -29,8 +29,6 @@ export function NoteProvider({ children }) {
   useEffect(() => {
     if (!db || !currentUser) {
       if (!currentUser) {
-        // Clear the previous user's notes when the listener is removed.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setNotes([]);
         setLoading(false);
       }

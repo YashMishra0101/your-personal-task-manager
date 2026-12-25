@@ -59,8 +59,6 @@ export function StopwatchProvider({ children }) {
   useEffect(() => {
     if (!db || !currentUser) {
       if (!currentUser) {
-        // Clear the previous user's entries when the listener is removed.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setEntries([]);
         setLoading(false);
       }

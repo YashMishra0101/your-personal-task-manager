@@ -260,19 +260,22 @@ export function AppLockProvider({ children }) {
     sessionStorage.removeItem(SESSION_UNLOCKED_KEY);
   };
 
-  const value = {
-    config,
-    loading,
-    isLocked: !!config?.enabled && !isUnlocked,
-    isUnlocked,
-    canUnlock: !!config?.enabled && !!config?.pinSalt && !!config?.pinHash,
-    lockOptions: LOCK_OPTIONS,
-    verifyIdentity,
-    setOrUpdatePin,
-    disableAppLock,
-    unlockWithPin,
-    lockNow,
-  };
+  const value = useMemo(
+    () => ({
+      config,
+      loading,
+      isLocked: !!config?.enabled && !isUnlocked,
+      isUnlocked,
+      canUnlock: !!config?.enabled && !!config?.pinSalt && !!config?.pinHash,
+      lockOptions: LOCK_OPTIONS,
+      verifyIdentity,
+      setOrUpdatePin,
+      disableAppLock,
+      unlockWithPin,
+      lockNow,
+    }),
+    [config, loading, isUnlocked]
+  );
 
   return (
     <AppLockContext.Provider value={value}>{children}</AppLockContext.Provider>

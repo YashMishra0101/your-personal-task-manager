@@ -45,7 +45,7 @@ export default function ForgotPin() {
 
       toast.success("Identity verified securely.");
       setStep(2);
-    } catch {
+    } catch (error) {
       toast.error("Verification failed. Please check your credentials.");
       setPassword("");
       setSecurityKey("");
@@ -75,7 +75,7 @@ export default function ForgotPin() {
       });
       toast.success("App Lock PIN reset successfully.");
       navigate("/");
-    } catch {
+    } catch (error) {
       toast.error("Failed to reset PIN.");
     } finally {
       setSaving(false);

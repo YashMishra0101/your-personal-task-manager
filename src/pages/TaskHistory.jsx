@@ -1,12 +1,29 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { useTasks } from "../context/TaskContext";
 import Layout from "../components/Layout";
 import TaskCard from "../components/TaskCard";
 import { History } from "lucide-react";
 
+function toTimestampMillis(value) {
+  if (!value) return 0;
+  if (typeof value.toDate === "function") return value.toDate().getTime();
+  if (typeof value.seconds === "number") return value.seconds * 1000;
+  const parsed = new Date(value).getTime();
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
 export default function TaskHistory() {
   const { tasks } = useTasks();
-  const completedTasks = tasks.filter((t) => t.completed);
+
+  const completedTasks = useMemo(() => {
+    return tasks
+      .filter((t) => t.completed)
+      .sort((a, b) => {
+        const timeA = toTimestampMillis(a.completedAt) || toTimestampMillis(a.createdAt);
+        const timeB = toTimestampMillis(b.completedAt) || toTimestampMillis(b.createdAt);
+        return timeB - timeA;
+      });
+  }, [tasks]);
 
   return (
     <Layout title="Task Records">

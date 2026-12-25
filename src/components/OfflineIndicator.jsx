@@ -11,27 +11,21 @@ import { useNetworkStatus } from '../hooks/useNetworkStatus';
 export default function OfflineIndicator() {
   const isOnline = useNetworkStatus();
   const [showReconnected, setShowReconnected] = React.useState(false);
+  const [wasOffline, setWasOffline] = React.useState(false);
+
   React.useEffect(() => {
-    let timer;
-    const showOnline = () => {
+    if (!isOnline) {
+      setWasOffline(true);
+    } else if (wasOffline && isOnline) {
+      // Show "reconnected" message briefly
       setShowReconnected(true);
-      clearTimeout(timer);
-      timer = setTimeout(() => {
+      const timer = setTimeout(() => {
         setShowReconnected(false);
+        setWasOffline(false);
       }, 3000);
-    };
-    const hideOnline = () => {
-      clearTimeout(timer);
-      setShowReconnected(false);
-    };
-    window.addEventListener('online', showOnline);
-    window.addEventListener('offline', hideOnline);
-    return () => {
-      window.removeEventListener('online', showOnline);
-      window.removeEventListener('offline', hideOnline);
-      clearTimeout(timer);
-    };
-  }, []);
+      return () => clearTimeout(timer);
+    }
+  }, [isOnline, wasOffline]);
 
   return (
     <AnimatePresence mode="wait">
