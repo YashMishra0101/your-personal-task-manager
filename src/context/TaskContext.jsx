@@ -5,7 +5,7 @@ import {
   addDoc,
   onSnapshot,
   query,
-  orderBy,
+  where,
   doc,
   updateDoc,
   deleteDoc,
@@ -51,37 +51,59 @@ export function TaskProvider({ children }) {
     setPreference(next);
   };
 
-  // Load tasks from localStorage on mount
+  // Load tasks from user-scoped localStorage cache on sign-in
+  const taskCacheKey = currentUser?.uid ? `tasks:${currentUser.uid}` : null;
+
   useEffect(() => {
-    const cachedTasks = localStorage.getItem("tasks");
+    if (!taskCacheKey) {
+      // Keep account-scoped cached tasks out of the signed-out view.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTasks([]);
+      return;
+    }
+    const cachedTasks = localStorage.getItem(taskCacheKey);
     if (cachedTasks) {
       try {
         const parsedTasks = JSON.parse(cachedTasks);
-        setTasks(parsedTasks);
-        setLoading(false);
+        if (Array.isArray(parsedTasks)) {
+          setTasks(parsedTasks);
+          setLoading(false);
+        }
       } catch (e) {
         console.error("Error parsing cached tasks:", e);
       }
     }
-  }, []);
+  }, [taskCacheKey]);
 
-  // Persist tasks to localStorage whenever they change
+  // Persist tasks to user-scoped localStorage cache whenever they change
   useEffect(() => {
+    if (!taskCacheKey) return;
     if (tasks.length > 0 || !loading) {
-      localStorage.setItem("tasks", JSON.stringify(tasks));
+      localStorage.setItem(taskCacheKey, JSON.stringify(tasks));
     }
-  }, [tasks, loading]);
+  }, [taskCacheKey, tasks, loading]);
 
-  // Firebase real-time listener
+  // Firebase real-time listener scoped strictly to the signed-in user
   useEffect(() => {
     if (!db) {
       console.warn("Firebase not initialized, using local storage only");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- No Firestore subscription will clear loading.
       setLoading(false);
       return;
     }
 
+    if (!currentUser?.uid) {
+      setTasks([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
     try {
-      const q = query(collection(db, "tasks"), orderBy("createdAt", "desc"));
+      const q = query(
+        collection(db, "tasks"),
+        where("userId", "==", currentUser.uid)
+      );
       const unsubscribe = onSnapshot(
         q,
         (snapshot) => {
@@ -89,18 +111,19 @@ export function TaskProvider({ children }) {
             id: doc.id,
             ...doc.data(),
           }));
+          tasksData.sort((a, b) => {
+            const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return timeB - timeA;
+          });
           setTasks(tasksData);
           setLoading(false);
 
-          // Cache to localStorage
-          localStorage.setItem("tasks", JSON.stringify(tasksData));
+          localStorage.setItem(`tasks:${currentUser.uid}`, JSON.stringify(tasksData));
         },
         (error) => {
           console.error("Firebase snapshot error:", error);
           setLoading(false);
-
-          // On error, keep using cached data (already loaded from localStorage)
-          console.log("Using cached data due to Firebase error");
         }
       );
       return unsubscribe;
@@ -108,19 +131,25 @@ export function TaskProvider({ children }) {
       console.error("Firebase init error:", e);
       setLoading(false);
     }
-  }, []);
+  }, [currentUser?.uid]);
 
   const addTask = async (task) => {
+    if (!currentUser?.uid) {
+      console.warn("Cannot add task without an authenticated user");
+      return;
+    }
+
     const completionPercentage =
       typeof task.completionPercentage === "number"
-        ? task.completionPercentage
+        ? Math.min(100, Math.max(0, task.completionPercentage))
         : 0;
     const isUnsuccessful = !!task.isUnsuccessful;
     const progressDisabled = task.progressDisabled !== undefined ? !!task.progressDisabled : true;
 
-    const newTask = {
+    const taskPayload = {
       ...task,
-      id: `temp-${Date.now()}`, // Temporary ID for offline
+      userId: currentUser.uid,
+      title: typeof task.title === "string" ? task.title.trim() : "",
       includeLastDay:
         task.includeLastDay !== undefined ? task.includeLastDay : true,
       completionPercentage,
@@ -130,21 +159,17 @@ export function TaskProvider({ children }) {
       createdAt: new Date().toISOString(),
     };
 
+    const newTask = {
+      ...taskPayload,
+      id: `temp-${crypto.randomUUID()}`,
+    };
+
     // Optimistically update UI
     setTasks((prev) => [newTask, ...prev]);
 
     try {
       if (db && isOnline) {
-        const docRef = await addDoc(collection(db, "tasks"), {
-          ...task,
-          includeLastDay:
-            task.includeLastDay !== undefined ? task.includeLastDay : true,
-          completionPercentage,
-          isUnsuccessful,
-          progressDisabled,
-          completed: false,
-          createdAt: new Date().toISOString(),
-        });
+        const docRef = await addDoc(collection(db, "tasks"), taskPayload);
 
         // Update with real ID from Firebase
         setTasks((prev) =>
@@ -157,11 +182,12 @@ export function TaskProvider({ children }) {
       }
     } catch (e) {
       console.error("Error adding task to firebase:", e);
-      // Task already added optimistically, so it stays in the list
+      setTasks((prev) => prev.filter((t) => t.id !== newTask.id));
     }
   };
 
   const toggleTaskCompletion = async (taskId, currentStatus) => {
+    if (!currentUser?.uid) return;
     const taskToToggle = tasks.find((t) => t.id === taskId);
     const nextCompletedStatus = !currentStatus;
     const completionPercentage =
@@ -220,6 +246,7 @@ export function TaskProvider({ children }) {
   };
 
   const markTaskOutcome = async (taskId, isSuccessful) => {
+    if (!currentUser?.uid) return;
     const taskToToggle = tasks.find((t) => t.id === taskId);
     if (!taskToToggle) return;
 
@@ -256,6 +283,7 @@ export function TaskProvider({ children }) {
   };
 
   const deleteTask = async (taskId) => {
+    if (!currentUser?.uid) return;
     // Store task for potential rollback
     const taskToDelete = tasks.find((t) => t.id === taskId);
 
@@ -279,34 +307,36 @@ export function TaskProvider({ children }) {
   };
 
   const updateTask = async (taskId, updates) => {
-    // Store old task for potential rollback
+    if (!currentUser?.uid) return;
     const oldTask = tasks.find((t) => t.id === taskId);
+    if (!oldTask) return;
+
+    // Never allow client updates to reassign ownership or creation timestamp.
+    const { userId: _ignoredUserId, createdAt: _ignoredCreatedAt, ...safeUpdates } = updates || {};
 
     // Optimistically update UI
     setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, ...updates } : t))
+      prev.map((t) => (t.id === taskId ? { ...t, ...safeUpdates } : t))
     );
 
     try {
       if (db && isOnline) {
         const taskRef = doc(db, "tasks", taskId);
-        await updateDoc(taskRef, updates);
+        await updateDoc(taskRef, safeUpdates);
       } else {
         console.log("Offline: Task updated locally");
       }
     } catch (e) {
       console.error("Error updating task in firebase:", e);
       // Revert on error
-      if (oldTask) {
-        setTasks((prev) =>
-          prev.map((t) => (t.id === taskId ? oldTask : t))
-        );
-      }
+      setTasks((prev) =>
+        prev.map((t) => (t.id === taskId ? oldTask : t))
+      );
     }
   };
 
   const reorderTasks = async (orderedTaskIds) => {
-    if (!orderedTaskIds?.length) return;
+    if (!currentUser?.uid || !orderedTaskIds?.length) return;
 
     const previousTasks = tasks;
     const orderMap = new Map(

@@ -51,7 +51,7 @@ export default function Notes() {
         toast.success("Note saved");
       }
       setIsModalOpen(false);
-    } catch (e) {
+    } catch {
       toast.error("Something went wrong");
     }
   };
@@ -68,7 +68,7 @@ export default function Notes() {
       toast.success("Note deleted");
       setShowDeleteDialog(false);
       setNoteToDelete(null);
-    } catch (e) {
+    } catch {
       toast.error("Failed to delete note");
     }
   };

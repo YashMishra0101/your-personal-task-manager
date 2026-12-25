@@ -47,7 +47,18 @@ export async function hashPin(pin, saltBase64) {
   return toBase64(new Uint8Array(bits));
 }
 
+function constantTimeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 export async function verifyPin(pin, saltBase64, expectedHash) {
+  if (typeof pin !== "string" || !saltBase64 || !expectedHash) return false;
   const computed = await hashPin(pin, saltBase64);
-  return computed === expectedHash;
+  return constantTimeEqual(computed, expectedHash);
 }

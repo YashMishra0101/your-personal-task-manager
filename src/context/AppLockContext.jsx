@@ -111,6 +111,8 @@ export function AppLockProvider({ children }) {
 
     const load = async () => {
       if (!bootstrapUserId || !db) {
+        localStorage.removeItem(UNLOCKED_UNTIL_KEY);
+        sessionStorage.removeItem(SESSION_UNLOCKED_KEY);
         setConfig(null);
         setIsUnlocked(true);
         setLoading(false);
@@ -186,14 +188,21 @@ export function AppLockProvider({ children }) {
     if (method === "security_key") {
       const securitySnap = await getDoc(doc(db, "security", "key"));
       if (!securitySnap.exists()) return false;
-      return securitySnap.data().securityKey === secret;
+      const expected = securitySnap.data().securityKey;
+      if (typeof expected !== "string" || typeof secret !== "string") return false;
+      if (expected.length !== secret.length) return false;
+      let diff = 0;
+      for (let i = 0; i < expected.length; i += 1) {
+        diff |= expected.charCodeAt(i) ^ secret.charCodeAt(i);
+      }
+      return diff === 0;
     }
 
     return false;
   };
 
   const setOrUpdatePin = async ({ pin, pinLength, lockMode, enable }) => {
-    if (!appLockDocRef || !pin || ![4, 6, 8].includes(pin.length)) return false;
+    if (!appLockDocRef || typeof pin !== "string" || !/^\d+$/.test(pin) || ![4, 6, 8].includes(pinLength) || pin.length !== pinLength || !Object.hasOwn(LOCK_OPTIONS, lockMode)) return false;
 
     const salt = generatePinSalt();
     const pinHash = await hashPin(pin, salt);
@@ -251,22 +260,19 @@ export function AppLockProvider({ children }) {
     sessionStorage.removeItem(SESSION_UNLOCKED_KEY);
   };
 
-  const value = useMemo(
-    () => ({
-      config,
-      loading,
-      isLocked: !!config?.enabled && !isUnlocked,
-      isUnlocked,
-      canUnlock: !!config?.enabled && !!config?.pinSalt && !!config?.pinHash,
-      lockOptions: LOCK_OPTIONS,
-      verifyIdentity,
-      setOrUpdatePin,
-      disableAppLock,
-      unlockWithPin,
-      lockNow,
-    }),
-    [config, loading, isUnlocked]
-  );
+  const value = {
+    config,
+    loading,
+    isLocked: !!config?.enabled && !isUnlocked,
+    isUnlocked,
+    canUnlock: !!config?.enabled && !!config?.pinSalt && !!config?.pinHash,
+    lockOptions: LOCK_OPTIONS,
+    verifyIdentity,
+    setOrUpdatePin,
+    disableAppLock,
+    unlockWithPin,
+    lockNow,
+  };
 
   return (
     <AppLockContext.Provider value={value}>{children}</AppLockContext.Provider>

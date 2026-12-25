@@ -7,7 +7,7 @@ export default function SecurityKey() {
   const { verifySecurityKey, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { email, password } = location.state || {};
+  const { email } = location.state || {};
   const [key, setKey] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -23,7 +23,7 @@ export default function SecurityKey() {
     try {
       await verifySecurityKey(key.trim());
       navigate("/");
-    } catch (err) {
+    } catch {
       const newAttemptsLeft = attemptsLeft - 1;
       setAttemptsLeft(newAttemptsLeft);
 
@@ -43,7 +43,7 @@ export default function SecurityKey() {
 
   const handleBackToLogin = () => {
     navigate("/login", {
-      state: { email, password },
+      state: { email },
     });
   };
 

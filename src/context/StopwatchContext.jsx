@@ -24,13 +24,17 @@ export function useStopwatch() {
  * Accounts for all completed laps plus any currently-running lap.
  */
 function computeElapsed(entry) {
-  let total = entry.accumulatedMs || 0;
+  let total = Number.isFinite(entry.accumulatedMs) ? Math.max(0, entry.accumulatedMs) : 0;
   if (entry.status === "running" && entry.lapStartedAt) {
     const lapStart = new Date(entry.lapStartedAt).getTime();
-    total += Date.now() - lapStart;
+    if (!Number.isNaN(lapStart)) {
+      total += Math.max(0, Date.now() - lapStart);
+    }
   }
   return total;
 }
+
+const VALID_OUTCOMES = new Set(["completed", "not_completed"]);
 
 export function StopwatchProvider({ children }) {
   const [entries, setEntries] = useState([]);
@@ -55,6 +59,8 @@ export function StopwatchProvider({ children }) {
   useEffect(() => {
     if (!db || !currentUser) {
       if (!currentUser) {
+        // Clear the previous user's entries when the listener is removed.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setEntries([]);
         setLoading(false);
       }
@@ -106,10 +112,12 @@ export function StopwatchProvider({ children }) {
     async (label = "", startImmediately = true) => {
       if (!currentUser) throw new Error("Sign in to create a stopwatch");
 
+      const normalizedLabel =
+        typeof label === "string" ? label.trim().slice(0, 60) : "";
       const now = new Date().toISOString();
       const entry = {
         userId: currentUser.uid,
-        label: label.trim() || "Untitled Timer",
+        label: normalizedLabel || "Untitled Timer",
         status: startImmediately ? "running" : "paused",
         outcome: null, // null | "completed" | "not_completed"
         accumulatedMs: 0,
@@ -133,16 +141,18 @@ export function StopwatchProvider({ children }) {
   /** Pause a running stopwatch */
   const pauseStopwatch = useCallback(
     async (id) => {
+      if (!currentUser?.uid) return;
       const entry = entries.find((e) => e.id === id);
       if (!entry || entry.status !== "running") return;
 
       const now = new Date().toISOString();
-      const lapStart = new Date(entry.lapStartedAt).getTime();
-      const lapDuration = Date.now() - lapStart;
-      const newAccumulated = (entry.accumulatedMs || 0) + lapDuration;
+      const lapStart = entry.lapStartedAt ? new Date(entry.lapStartedAt).getTime() : NaN;
+      const lapDuration = Number.isNaN(lapStart) ? 0 : Math.max(0, Date.now() - lapStart);
+      const baseMs = Number.isFinite(entry.accumulatedMs) ? Math.max(0, entry.accumulatedMs) : 0;
+      const newAccumulated = baseMs + lapDuration;
 
       const newLap = {
-        startedAt: entry.lapStartedAt,
+        startedAt: entry.lapStartedAt || now,
         endedAt: now,
         durationMs: lapDuration,
       };
@@ -151,7 +161,7 @@ export function StopwatchProvider({ children }) {
         status: "paused",
         accumulatedMs: newAccumulated,
         lapStartedAt: null,
-        laps: [...(entry.laps || []), newLap],
+        laps: [...(Array.isArray(entry.laps) ? entry.laps : []), newLap],
       };
 
       // Optimistic
@@ -165,14 +175,16 @@ export function StopwatchProvider({ children }) {
         }
       } catch (e) {
         console.error("Error pausing stopwatch:", e);
+        setEntries((prev) => prev.map((item) => (item.id === id ? entry : item)));
       }
     },
-    [entries, isOnline]
+    [currentUser?.uid, entries, isOnline]
   );
 
   /** Resume a paused stopwatch */
   const resumeStopwatch = useCallback(
     async (id) => {
+      if (!currentUser?.uid) return;
       const entry = entries.find((e) => e.id === id);
       if (!entry || entry.status !== "paused") return;
 
@@ -193,25 +205,30 @@ export function StopwatchProvider({ children }) {
         }
       } catch (e) {
         console.error("Error resuming stopwatch:", e);
+        setEntries((prev) => prev.map((item) => (item.id === id ? entry : item)));
       }
     },
-    [entries, isOnline]
+    [currentUser?.uid, entries, isOnline]
   );
 
   /** Stop (finish) a stopwatch — saves final elapsed time and session outcome */
   const stopStopwatch = useCallback(
     async (id, outcome = null) => {
+      if (!currentUser?.uid) return;
       const entry = entries.find((e) => e.id === id);
       if (!entry || entry.status === "stopped") return;
 
+      const safeOutcome = VALID_OUTCOMES.has(outcome) ? outcome : null;
       const now = new Date().toISOString();
-      let newAccumulated = entry.accumulatedMs || 0;
-      let newLaps = [...(entry.laps || [])];
+      let newAccumulated = Number.isFinite(entry.accumulatedMs)
+        ? Math.max(0, entry.accumulatedMs)
+        : 0;
+      const newLaps = [...(Array.isArray(entry.laps) ? entry.laps : [])];
 
       // If it was running, close the current lap
       if (entry.status === "running" && entry.lapStartedAt) {
         const lapStart = new Date(entry.lapStartedAt).getTime();
-        const lapDuration = Date.now() - lapStart;
+        const lapDuration = Number.isNaN(lapStart) ? 0 : Math.max(0, Date.now() - lapStart);
         newAccumulated += lapDuration;
         newLaps.push({
           startedAt: entry.lapStartedAt,
@@ -222,7 +239,7 @@ export function StopwatchProvider({ children }) {
 
       const updates = {
         status: "stopped",
-        outcome,
+        outcome: safeOutcome,
         accumulatedMs: newAccumulated,
         lapStartedAt: null,
         laps: newLaps,
@@ -240,14 +257,16 @@ export function StopwatchProvider({ children }) {
         }
       } catch (e) {
         console.error("Error stopping stopwatch:", e);
+        setEntries((prev) => prev.map((item) => (item.id === id ? entry : item)));
       }
     },
-    [entries, isOnline]
+    [currentUser?.uid, entries, isOnline]
   );
 
   /** Restore a stopped stopwatch back to Active (paused) from where it stopped */
   const restoreStopwatch = useCallback(
     async (id) => {
+      if (!currentUser?.uid) return;
       const entry = entries.find((e) => e.id === id);
       if (!entry || entry.status !== "stopped") return;
 
@@ -269,32 +288,41 @@ export function StopwatchProvider({ children }) {
         }
       } catch (e) {
         console.error("Error restoring stopwatch:", e);
+        setEntries((prev) => prev.map((item) => (item.id === id ? entry : item)));
       }
     },
-    [entries, isOnline]
+    [currentUser?.uid, entries, isOnline]
   );
 
   /** Update the label of a stopwatch */
   const updateLabel = useCallback(
     async (id, newLabel) => {
+      if (!currentUser?.uid) return;
+      const entry = entries.find((e) => e.id === id);
+      const safeLabel =
+        typeof newLabel === "string" ? newLabel.trim().slice(0, 60) : "";
+      if (!entry || !safeLabel) return;
+
       setEntries((prev) =>
-        prev.map((e) => (e.id === id ? { ...e, label: newLabel } : e))
+        prev.map((e) => (e.id === id ? { ...e, label: safeLabel } : e))
       );
 
       try {
         if (db && isOnline) {
-          await updateDoc(doc(db, "stopwatches", id), { label: newLabel });
+          await updateDoc(doc(db, "stopwatches", id), { label: safeLabel });
         }
       } catch (e) {
         console.error("Error updating label:", e);
+        setEntries((prev) => prev.map((item) => (item.id === id ? entry : item)));
       }
     },
-    [isOnline]
+    [currentUser?.uid, entries, isOnline]
   );
 
   /** Delete a stopwatch entry permanently */
   const deleteStopwatch = useCallback(
     async (id) => {
+      if (!currentUser?.uid) return;
       const backup = entries.find((e) => e.id === id);
       setEntries((prev) => prev.filter((e) => e.id !== id));
 
@@ -307,7 +335,7 @@ export function StopwatchProvider({ children }) {
         if (backup) setEntries((prev) => [...prev, backup]);
       }
     },
-    [entries, isOnline]
+    [currentUser?.uid, entries, isOnline]
   );
 
   const value = {

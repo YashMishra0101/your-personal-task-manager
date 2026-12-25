@@ -16,7 +16,6 @@ const firebaseConfig = {
 // Initialize Firebase
 let app;
 let db;
-let auth;
 
 try {
   // Only initialize if we have at least an API key, otherwise mock/fail gracefully

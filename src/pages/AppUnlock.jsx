@@ -9,12 +9,20 @@ export default function AppUnlock() {
   const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState(0);
   const { config, loading: appLockLoading, canUnlock, unlockWithPin } =
     useAppLock();
   const navigate = useNavigate();
   const location = useLocation();
   const pinLength = config?.pinLength || 4;
-  const redirectTarget = location.state?.from?.pathname || "/";
+  const rawRedirect = location.state?.from?.pathname;
+  const redirectTarget =
+    typeof rawRedirect === "string" &&
+    rawRedirect.startsWith("/") &&
+    !rawRedirect.startsWith("//")
+      ? rawRedirect
+      : "/";
 
   useEffect(() => {
     if (!appLockLoading && !config?.enabled) {
@@ -31,6 +39,12 @@ export default function AppUnlock() {
       return;
     }
 
+    if (Date.now() < lockedUntil) {
+      const secondsLeft = Math.ceil((lockedUntil - Date.now()) / 1000);
+      setError(`Too many incorrect attempts. Try again in ${secondsLeft}s.`);
+      return;
+    }
+
     if (!pin) {
       setError("Please enter your PIN.");
       return;
@@ -40,10 +54,21 @@ export default function AppUnlock() {
       setLoading(true);
       const ok = await unlockWithPin(pin);
       if (!ok) {
-        setError("Incorrect PIN. Please try again.");
+        const nextAttempts = failedAttempts + 1;
+        setFailedAttempts(nextAttempts);
+        setPin("");
+        if (nextAttempts >= 5) {
+          const waitSeconds = Math.min(300, 30 * 2 ** (nextAttempts - 5));
+          setLockedUntil(Date.now() + waitSeconds * 1000);
+          setError(`Too many incorrect attempts. Try again in ${waitSeconds}s.`);
+        } else {
+          setError("Incorrect PIN. Please try again.");
+        }
         setLoading(false);
         return;
       }
+      setFailedAttempts(0);
+      setLockedUntil(0);
       navigate(redirectTarget, { replace: true });
     } catch {
       setError("Unable to unlock app right now.");

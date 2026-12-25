@@ -3,14 +3,10 @@ import Navbar from "./Navbar";
 import ThemeToggle from "./ThemeToggle";
 import InstallPrompt from "./InstallPrompt";
 import OfflineIndicator from "./OfflineIndicator";
-import { useAuth } from "../context/AuthContext";
 import { useUI } from "../context/UIContext";
-import { useNavigate } from "react-router-dom";
 import { Menu } from "lucide-react";
 
 export default function Layout({ children, title }) {
-  const { currentUser } = useAuth();
-  const navigate = useNavigate();
   const { openMobileSidebar } = useUI();
 
   return (
