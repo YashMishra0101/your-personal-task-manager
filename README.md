@@ -2,10 +2,10 @@
 
 <div align="center">
   
-[![Free Tier](https://img.shields.io/badge/Setup-Free_Tier-brightgreen?style=for-the-badge)](#-installation--setup)
+[![Free of Cost](https://img.shields.io/badge/Free_of_Cost-100%25-brightgreen?style=for-the-badge)](#)
 [![PWA](https://img.shields.io/badge/PWA-Enabled-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)](https://web.dev/progressive-web-apps)
-[![Privacy](https://img.shields.io/badge/Privacy-No_Ad_Tracking-000000?style=for-the-badge&logo=ghostery&logoColor=white)](#-privacy--security)
-[![Security](https://img.shields.io/badge/Security-Server_Verified_Sign--In-red?style=for-the-badge&logo=securityscorecard&logoColor=white)](#-privacy--security)
+[![Tracking](https://img.shields.io/badge/Tracking-Zero-000000?style=for-the-badge&logo=ghostery&logoColor=white)](#)
+[![Security](https://img.shields.io/badge/Security-Highest-red?style=for-the-badge&logo=securityscorecard&logoColor=white)](#)
 <br/>
 [![React](https://img.shields.io/badge/React-61dafb?style=for-the-badge&logo=react&logoColor=white)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev)
@@ -13,7 +13,7 @@
 [![Tailwind](https://img.shields.io/badge/Tailwind-38bdf8?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
 [![Firebase](https://img.shields.io/badge/Firebase-ffca28?style=for-the-badge&logo=firebase&logoColor=black)](https://firebase.google.com)
 <br/>
-[![License](https://img.shields.io/badge/License-Custom_Attribution-green?style=for-the-badge)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT--Style_with_Attribution-green?style=for-the-badge)](LICENSE)
 [![Public Repository](https://img.shields.io/badge/Repository-Public-111827?style=for-the-badge)](https://github.com/YashMishra0101/your-personal-task-manager)
 
 </div>
