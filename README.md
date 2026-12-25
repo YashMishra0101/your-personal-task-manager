@@ -26,12 +26,12 @@
 
 |  <img src="src/assets/1.png" width="400" alt="Dashboard Overview" />  |   <img src="src/assets/2.png" width="400" alt="Security Checks" />    |
 | :-------------------------------------------------------------------: | :-------------------------------------------------------------------: |
-|    <img src="src/assets/3.png" width="400" alt="Task Creation" />     |  <img src="src/assets/4.png" width="400" alt="Dark Mode Support" />   |
-|     <img src="src/assets/5.png" width="400" alt="Task Details" />     |  <img src="src/assets/6.png" width="400" alt="Deadline Tracking" />   |
-|     <img src="src/assets/7.png" width="400" alt="Mobile View" />      |    <img src="src/assets/8.png" width="400" alt="Session Audit" />     |
-|     <img src="src/assets/9.png" width="400" alt="PIN Security" />     |  <img src="src/assets/10.png" width="400" alt="Profile Settings" />   |
-|    <img src="src/assets/13.png" width="400" alt="Stopwatch Active" />   |  <img src="src/assets/14.png" width="400" alt="Stopwatch History" />  |
-| <img src="src/assets/11.png" width="400" alt="New Feature Preview" /> | <img src="src/assets/12.png" width="400" alt="Final Task Complete" /> |
+|   <img src="src/assets/3.png" width="400" alt="Stopwatch Active" />    |  <img src="src/assets/4.png" width="400" alt="Stopwatch History" />   |
+|    <img src="src/assets/5.png" width="400" alt="Task Creation" />     |  <img src="src/assets/6.png" width="400" alt="Dark Mode Support" />   |
+|     <img src="src/assets/7.png" width="400" alt="Task Details" />     |  <img src="src/assets/8.png" width="400" alt="Deadline Tracking" />   |
+|     <img src="src/assets/9.png" width="400" alt="Mobile View" />      |    <img src="src/assets/10.png" width="400" alt="Session Audit" />    |
+|    <img src="src/assets/11.png" width="400" alt="PIN Security" />     |  <img src="src/assets/12.png" width="400" alt="Profile Settings" />   |
+| <img src="src/assets/13.png" width="400" alt="New Feature Preview" /> | <img src="src/assets/14.png" width="400" alt="Final Task Complete" /> |
 
 </div>
 
