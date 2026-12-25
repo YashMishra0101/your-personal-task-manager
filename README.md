@@ -2,7 +2,10 @@
 
 <div align="center">
   
+[![Free Tier](https://img.shields.io/badge/Setup-Free_Tier-brightgreen?style=for-the-badge)](#-installation--setup)
 [![PWA](https://img.shields.io/badge/PWA-Enabled-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)](https://web.dev/progressive-web-apps)
+[![Privacy](https://img.shields.io/badge/Privacy-No_Ad_Tracking-000000?style=for-the-badge&logo=ghostery&logoColor=white)](#-privacy--security)
+[![Security](https://img.shields.io/badge/Security-Server_Verified_Sign--In-red?style=for-the-badge&logo=securityscorecard&logoColor=white)](#-privacy--security)
 <br/>
 [![React](https://img.shields.io/badge/React-61dafb?style=for-the-badge&logo=react&logoColor=white)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev)
@@ -11,6 +14,7 @@
 [![Firebase](https://img.shields.io/badge/Firebase-ffca28?style=for-the-badge&logo=firebase&logoColor=black)](https://firebase.google.com)
 <br/>
 [![License](https://img.shields.io/badge/License-Custom_Attribution-green?style=for-the-badge)](LICENSE)
+[![Public Repository](https://img.shields.io/badge/Repository-Public-111827?style=for-the-badge)](https://github.com/YashMishra0101/your-personal-task-manager)
 
 </div>
 
@@ -124,6 +128,12 @@ pnpm dev
 ```
 
 The [Vite middleware](dev/security-key-api.js) serves the local API using the same [verification handler](api/verify-security-key.js) as Vercel. Restart the dev server after editing `.env`.
+
+### Vercel Node.js runtime
+
+Under **Vercel → Project Settings → Environment Variables**, add `NODE_OPTIONS` as **Config** for **Production** and set its value to `--experimental-require-module`. If `NODE_OPTIONS` already exists, append the flag to its value.
+
+Save the variable before deploying. For an existing deployment, open **Deployments**, select the latest production deployment, and choose **Redeploy**. This prevents the `ERR_REQUIRE_ESM` crash when the Firebase Admin dependency loads `jose`. [Vercel Node.js runtime documentation](https://vercel.com/docs/functions/runtimes/node-js/advanced-node-configuration#experimental-nodejs-require-of-es-module)
 
 ### Deploy or upgrade
 
