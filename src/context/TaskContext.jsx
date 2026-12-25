@@ -26,7 +26,8 @@ export function TaskProvider({ children }) {
   const [systemDark, setSystemDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
   const theme = preference === "dark" || (preference === "system" && systemDark) ? "dark" : "light";
   const isOnline = useNetworkStatus();
-  const { currentUser } = useAuth();
+  const { currentUser: user, isSecurityVerified } = useAuth();
+  const currentUser = isSecurityVerified ? user : null;
 
   useEffect(() => {
     if (preference !== "system") return;

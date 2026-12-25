@@ -2,12 +2,14 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() {
-      return request.auth != null;
+    function hasVerifiedSession() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'custom'
+        && request.auth.token.get('appSecurityVerified', false) == true;
     }
 
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return hasVerifiedSession() && request.auth.uid == userId;
     }
 
     function hasValidOptionalString(data, field, maxLen) {
@@ -89,7 +91,7 @@ service cloud.firestore {
     // task documents created before ownership scoping was added.
     match /tasks/{taskId} {
       allow read, delete: if isOwner(resource.data.userId);
-      allow create: if isSignedIn() && isValidTask(request.resource.data);
+      allow create: if hasVerifiedSession() && isValidTask(request.resource.data);
       allow update: if isOwner(resource.data.userId)
         && request.resource.data.userId == resource.data.userId
         && isValidTask(request.resource.data);
@@ -98,7 +100,7 @@ service cloud.firestore {
     // Notes: strictly scoped to the owning user.
     match /notes/{noteId} {
       allow read, delete: if isOwner(resource.data.userId);
-      allow create: if isSignedIn() && isValidNote(request.resource.data);
+      allow create: if hasVerifiedSession() && isValidNote(request.resource.data);
       allow update: if isOwner(resource.data.userId)
         && request.resource.data.userId == resource.data.userId
         && isValidNote(request.resource.data);
@@ -107,7 +109,7 @@ service cloud.firestore {
     // Stopwatches: strictly scoped to the owning user.
     match /stopwatches/{stopwatchId} {
       allow read, delete: if isOwner(resource.data.userId);
-      allow create: if isSignedIn() && isValidStopwatch(request.resource.data);
+      allow create: if hasVerifiedSession() && isValidStopwatch(request.resource.data);
       allow update: if isOwner(resource.data.userId)
         && request.resource.data.userId == resource.data.userId
         && isValidStopwatch(request.resource.data);
@@ -116,7 +118,7 @@ service cloud.firestore {
     // Device sessions: strictly scoped to the owning user.
     match /deviceSessions/{sessionId} {
       allow read: if isOwner(resource.data.userId);
-      allow create: if isSignedIn() && isValidDeviceSession(request.resource.data);
+      allow create: if hasVerifiedSession() && isValidDeviceSession(request.resource.data);
       allow update: if isOwner(resource.data.userId)
         && request.resource.data.userId == resource.data.userId
         && isValidDeviceSession(request.resource.data);
@@ -142,15 +144,6 @@ service cloud.firestore {
       allow create, update: if isOwner(userId)
         && hasValidOptionalString(request.resource.data, 'fcmToken', 4096);
       allow delete: if false;
-    }
-
-    // Legacy client-side security key check compatibility.
-    // Architectural note: Reading a shared secret on the client cannot enforce
-    // true second-factor authorization. Migrate to server-side verification
-    // (Firebase Auth MFA or a verified Cloud Function) and then set allow read: if false.
-    match /security/key {
-      allow get: if isSignedIn();
-      allow list, write: if false;
     }
 
     // Default deny for everything else.

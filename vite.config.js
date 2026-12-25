@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import { securityKeyApi } from "./dev/security-key-api.js";
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -8,6 +9,7 @@ export default defineConfig({
     dedupe: ["react", "react-dom"],
   },
   plugins: [
+    securityKeyApi(),
     react(),
     VitePWA({
       registerType: "autoUpdate",

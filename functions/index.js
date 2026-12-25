@@ -228,6 +228,11 @@ exports.testAlarm = functions.https.onRequest(async (req, res) => {
         return;
     }
 
+    if (decodedToken.firebase?.sign_in_provider !== "custom" || decodedToken.appSecurityVerified !== true) {
+        res.status(403).json({ error: "Security key verification required" });
+        return;
+    }
+
     const requestedUserId =
         typeof req.body?.userId === "string"
             ? req.body.userId.trim()

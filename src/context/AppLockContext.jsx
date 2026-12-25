@@ -5,11 +5,10 @@ import {
   setDoc,
   serverTimestamp,
 } from "firebase/firestore";
-import {
-  EmailAuthProvider,
-  reauthenticateWithCredential,
-} from "firebase/auth";
-import { db } from "../lib/firebase";
+import { deleteApp, initializeApp } from "firebase/app";
+import { initializeAuth, inMemoryPersistence, signInWithEmailAndPassword } from "firebase/auth";
+import { requestSecurityKeyVerification } from "../lib/securityKey";
+import { auth, db } from "../lib/firebase";
 import { useAuth } from "./AuthContext";
 import { generatePinSalt, hashPin, verifyPin } from "../lib/pinSecurity";
 
@@ -85,11 +84,12 @@ export function useAppLock() {
 }
 
 export function AppLockProvider({ children }) {
-  const { currentUser, lastKnownUserId } = useAuth();
-  const bootstrapUserId = currentUser?.uid || lastKnownUserId || null;
-  const remoteUserId = currentUser?.uid || null;
+  const { currentUser, isSecurityVerified } = useAuth();
+  const bootstrapUserId = isSecurityVerified ? currentUser?.uid : null;
+  const remoteUserId = bootstrapUserId;
   const initialCachedConfig = getCachedConfig(bootstrapUserId);
   const [config, setConfig] = useState(initialCachedConfig);
+  const [configUserId, setConfigUserId] = useState(bootstrapUserId);
   const [loading, setLoading] = useState(
     () => !!bootstrapUserId && !initialCachedConfig
   );
@@ -107,6 +107,7 @@ export function AppLockProvider({ children }) {
   }, [remoteUserId]);
 
   useEffect(() => {
+    let cancelled = false;
     const cachedConfig = getCachedConfig(bootstrapUserId);
 
     const load = async () => {
@@ -116,6 +117,7 @@ export function AppLockProvider({ children }) {
         setConfig(null);
         setIsUnlocked(true);
         setLoading(false);
+        setConfigUserId(null);
         return;
       }
 
@@ -129,15 +131,14 @@ export function AppLockProvider({ children }) {
         setLoading(true);
       }
 
-      // Offline or no Firebase user yet — cannot fetch remotely.
-      // Trust the local cache (already applied above) and release loading.
       if (!remoteUserId || !appLockDocRef) {
-        setLoading(false); // ← critical: was missing, caused infinite loading offline
+        setLoading(false);
         return;
       }
 
       try {
         const snap = await getDoc(appLockDocRef);
+        if (cancelled) return;
         const incoming = snap.exists()
           ? snap.data()
           : {
@@ -153,11 +154,15 @@ export function AppLockProvider({ children }) {
       } catch (error) {
         console.error("Failed to load app lock config:", error);
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setConfigUserId(bootstrapUserId);
+          setLoading(false);
+        }
       }
     };
 
     load();
+    return () => { cancelled = true; };
   }, [appLockDocRef, bootstrapUserId, remoteUserId]);
 
   const applyUnlockWindow = (lockMode) => {
@@ -176,31 +181,27 @@ export function AppLockProvider({ children }) {
   };
 
   const verifyIdentity = async ({ method, secret }) => {
-    if (!currentUser || !db) return false;
-    if (!secret?.trim()) return false;
+    if (!currentUser || !isSecurityVerified || !secret?.trim()) return false;
 
     if (method === "password") {
-      const credential = EmailAuthProvider.credential(currentUser.email, secret);
-      await reauthenticateWithCredential(currentUser, credential);
-      return true;
+      // Check the password in memory without replacing the verified session.
+      const verificationApp = initializeApp(auth.app.options, `app-lock-${crypto.randomUUID()}`);
+      try {
+        const verificationAuth = initializeAuth(verificationApp, { persistence: inMemoryPersistence });
+        const { user } = await signInWithEmailAndPassword(verificationAuth, currentUser.email, secret);
+        return user.uid === currentUser.uid && auth.currentUser === currentUser;
+      } finally {
+        await deleteApp(verificationApp);
+      }
     }
 
     if (method === "security_key") {
-      const securitySnap = await getDoc(doc(db, "security", "key"));
-      if (!securitySnap.exists()) return false;
-      const expected = securitySnap.data().securityKey;
-      if (typeof expected !== "string" || typeof secret !== "string") return false;
-      if (expected.length !== secret.length) return false;
-      let diff = 0;
-      for (let i = 0; i < expected.length; i += 1) {
-        diff |= expected.charCodeAt(i) ^ secret.charCodeAt(i);
-      }
-      return diff === 0;
+      const result = await requestSecurityKeyVerification(currentUser, secret.trim(), "app-lock");
+      return result.verified === true && auth.currentUser === currentUser;
     }
 
     return false;
   };
-
   const setOrUpdatePin = async ({ pin, pinLength, lockMode, enable }) => {
     if (!appLockDocRef || typeof pin !== "string" || !/^\d+$/.test(pin) || ![4, 6, 8].includes(pinLength) || pin.length !== pinLength || !Object.hasOwn(LOCK_OPTIONS, lockMode)) return false;
 
@@ -260,22 +261,20 @@ export function AppLockProvider({ children }) {
     sessionStorage.removeItem(SESSION_UNLOCKED_KEY);
   };
 
-  const value = useMemo(
-    () => ({
-      config,
-      loading,
-      isLocked: !!config?.enabled && !isUnlocked,
-      isUnlocked,
-      canUnlock: !!config?.enabled && !!config?.pinSalt && !!config?.pinHash,
-      lockOptions: LOCK_OPTIONS,
-      verifyIdentity,
-      setOrUpdatePin,
-      disableAppLock,
-      unlockWithPin,
-      lockNow,
-    }),
-    [config, loading, isUnlocked]
-  );
+  const configReady = configUserId === bootstrapUserId;
+  const value = {
+    config: configReady ? config : null,
+    loading: !configReady || loading,
+    isLocked: configReady && !!config?.enabled && !isUnlocked,
+    isUnlocked: configReady && isUnlocked,
+    canUnlock: configReady && !!config?.enabled && !!config?.pinSalt && !!config?.pinHash,
+    lockOptions: LOCK_OPTIONS,
+    verifyIdentity,
+    setOrUpdatePin,
+    disableAppLock,
+    unlockWithPin,
+    lockNow,
+  };
 
   return (
     <AppLockContext.Provider value={value}>{children}</AppLockContext.Provider>

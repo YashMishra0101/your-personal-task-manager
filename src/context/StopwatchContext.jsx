@@ -40,7 +40,8 @@ export function StopwatchProvider({ children }) {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const isOnline = useNetworkStatus();
-  const { currentUser } = useAuth();
+  const { currentUser: user, isSecurityVerified } = useAuth();
+  const currentUser = isSecurityVerified ? user : null;
   const tickRef = useRef(null);
   const [, forceRender] = useState(0);
 

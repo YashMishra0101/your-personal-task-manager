@@ -28,16 +28,6 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/context/*Context.jsx'],
-    rules: {
-      // Context modules expose their provider and its matching hook.
-      'react-refresh/only-export-components': ['error', {
-        allowConstantExport: true,
-        allowExportNames: ['useAppLock', 'useAuth', 'useNotes', 'useStopwatch', 'useTasks', 'useUI'],
-      }],
-    },
-  },
-  {
     files: ['functions/**/*.js'],
     extends: [js.configs.recommended],
     languageOptions: {

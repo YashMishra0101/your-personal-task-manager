@@ -3,7 +3,8 @@ import {
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   signOut,
-  onAuthStateChanged,
+  onIdTokenChanged,
+  signInWithCustomToken,
 } from "firebase/auth";
 import {
   addDoc,
@@ -21,10 +22,9 @@ import {
 import { auth, db } from "../lib/firebase";
 import { getDeviceMetadata } from "../lib/deviceInfo";
 
+import { requestSecurityKeyVerification } from "../lib/securityKey";
+
 const AuthContext = createContext();
-const LAST_AUTH_USER_KEY = "lastAuthenticatedUserId";
-const SECURITY_VERIFIED_KEY = "isSecurityVerified";
-const SECURITY_VERIFIED_USER_KEY = "securityVerifiedUserId";
 const ACTIVE_SESSION_ID_KEY = "activeSessionId";
 const ACTIVE_SESSION_USER_KEY = "activeSessionUserId";
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
@@ -46,25 +46,13 @@ const sessionCreationPromises = new Map();
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(() => auth?.currentUser || null);
   const [loading, setLoading] = useState(() => !!auth);
-  const [isSecurityVerified, setIsSecurityVerified] = useState(() => {
-    // Eagerly restore local session auth to prevent redirect flashes on fast reloads
-    const savedUser = localStorage.getItem(LAST_AUTH_USER_KEY);
-    if (!savedUser) return false;
-    return (
-      localStorage.getItem(SECURITY_VERIFIED_KEY) === "true" &&
-      localStorage.getItem(SECURITY_VERIFIED_USER_KEY) === savedUser
-    );
-  });
+  const [isSecurityVerified, setIsSecurityVerified] = useState(false);
   const [deviceSessions, setDeviceSessions] = useState([]);
   const [deviceSessionsLoading, setDeviceSessionsLoading] = useState(true);
   const [deduplicatedSessionsCount, setDeduplicatedSessionsCount] = useState(0);
-  const [lastKnownUserId, setLastKnownUserId] = useState(
-    () => auth?.currentUser?.uid || localStorage.getItem(LAST_AUTH_USER_KEY) || null
-  );
   const [activeSessionId, setActiveSessionId] = useState(
     localStorage.getItem(ACTIVE_SESSION_ID_KEY) || null
   );
-  const activeSessionIdRef = useRef(activeSessionId);
   const duplicateCleanupInFlightRef = useRef(false);
 
   function getStoredActiveSessionId(userId) {
@@ -72,26 +60,6 @@ export function AuthProvider({ children }) {
     const sessionUserId = localStorage.getItem(ACTIVE_SESSION_USER_KEY);
     if (!sessionId || (sessionUserId && sessionUserId !== userId)) return null;
     return sessionId;
-  }
-
-  function hasStoredFullAuthMarker(userId) {
-    return (
-      !!userId &&
-      localStorage.getItem(SECURITY_VERIFIED_KEY) === "true" &&
-      localStorage.getItem(SECURITY_VERIFIED_USER_KEY) === userId
-    );
-  }
-
-  function storeSecurityVerification(userId) {
-    localStorage.setItem(SECURITY_VERIFIED_KEY, "true");
-    localStorage.setItem(SECURITY_VERIFIED_USER_KEY, userId);
-  }
-
-  function clearSecurityVerification() {
-    sessionStorage.removeItem(SECURITY_VERIFIED_KEY);
-    sessionStorage.removeItem(SECURITY_VERIFIED_USER_KEY);
-    localStorage.removeItem(SECURITY_VERIFIED_KEY);
-    localStorage.removeItem(SECURITY_VERIFIED_USER_KEY);
   }
 
   function storeActiveSession(userId, sessionId) {
@@ -120,60 +88,38 @@ export function AuthProvider({ children }) {
     return !!expiresAt && expiresAt <= Date.now();
   }
 
-  async function restoreVerifiedSession(userId) {
-    if (!hasStoredFullAuthMarker(userId)) {
-      clearSecurityVerification();
-      clearActiveSession();
-      return false;
-    }
-
-    const storedSessionId = getStoredActiveSessionId(userId);
+  async function restoreVerifiedSession(user) {
+    const storedSessionId = getStoredActiveSessionId(user.uid);
     if (!db || !storedSessionId) {
-      // We are verified locally, but cannot reach DB or lack a session ID. Trust local marker.
+      // Firebase token verification is independent of device activity tracking.
       return true;
     }
 
     try {
-      // Check the remote session status securely to see if they were logged out remotely
       const sessionSnap = await getDoc(doc(db, "deviceSessions", storedSessionId));
+      if (auth.currentUser !== user) return false;
       if (sessionSnap.exists()) {
         const session = sessionSnap.data();
-        const wrongOwner = session.userId !== userId;
+        const wrongOwner = session.userId !== user.uid;
         const remotelyLoggedOut = session.status !== "active";
 
         if (wrongOwner || remotelyLoggedOut || isSessionExpired(session)) {
-          clearSecurityVerification();
           clearActiveSession();
           return false;
         }
-
-        // If it's valid, update the keepalive markers invisibly
-        await updateDoc(sessionSnap.ref, {
-          authenticationState: "fully_authenticated",
-          passwordVerified: true,
-          securityKeyVerified: true,
-          lastSeenAt: serverTimestamp(),
-          expiresAt: new Date(Date.now() + SESSION_TTL_MS),
-        });
       }
 
-      storeActiveSession(userId, storedSessionId);
+      storeActiveSession(user.uid, storedSessionId);
       return true;
     } catch (error) {
+      if (auth.currentUser !== user) return false;
       if (error?.code === "permission-denied") {
-        clearSecurityVerification();
         clearActiveSession();
         return false;
       }
-      // Preserve offline/transient refresh continuity without wiping local markers.
-      console.warn("Non-fatal: Could not verify session against DB. Trusting persistent local session.", error);
       return true;
     }
   }
-
-  useEffect(() => {
-    activeSessionIdRef.current = activeSessionId;
-  }, [activeSessionId]);
 
   function getOrCreateClientSessionId(userId) {
     let existing = sessionStorage.getItem(CLIENT_SESSION_ID_KEY);
@@ -289,58 +235,36 @@ export function AuthProvider({ children }) {
       return;
     }
 
-    // Safety timeout: if Firebase Auth hasn't resolved within 2 s (e.g. offline),
-    // release the loading gate and trust the eagerly-loaded localStorage state.
-    // onAuthStateChanged will still fire and reconcile when the network returns.
-    const timeoutId = setTimeout(() => {
-      setLoading((prev) => {
-        if (prev) {
-          console.warn("Auth resolution timed out — releasing loading gate (offline mode).");
-        }
-        return false;
-      });
-    }, 2000);
-
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      clearTimeout(timeoutId);
-      setCurrentUser(user);
-      if (user?.uid) {
-        setLastKnownUserId(user.uid);
-        localStorage.setItem(LAST_AUTH_USER_KEY, user.uid);
-        setIsSecurityVerified(await restoreVerifiedSession(user.uid));
-      }
-      // If user is null — could be a real logout OR Firebase firing null offline
-      // because accounts:lookup failed (ERR_INTERNET_DISCONNECTED).
-      if (!user) {
-        const storedUserId = localStorage.getItem(LAST_AUTH_USER_KEY);
-
-        // Offline + previous session: preserve localStorage state.
-        // Firebase fires null when it can't verify the token, not because the user logged out.
-        if (!navigator.onLine && storedUserId) {
-          setLastKnownUserId(storedUserId);
-          setIsSecurityVerified(hasStoredFullAuthMarker(storedUserId));
-          setLoading(false);
-          return; // do NOT wipe the session
-        }
-
-        // Online logout — clear everything properly
-        if (activeSessionIdRef.current) {
-          markSessionLoggedOut(activeSessionIdRef.current, "session_ended");
+    let revision = 0;
+    const unsubscribe = onIdTokenChanged(auth, async (user) => {
+      const currentRevision = ++revision;
+      let verified = false;
+      try {
+        if (user) {
+          const token = await user.getIdTokenResult();
+          if (token.signInProvider === "custom" && token.claims.appSecurityVerified === true) {
+            verified = await restoreVerifiedSession(user);
+            if (!verified && currentRevision === revision && auth.currentUser === user) {
+              await signOut(auth);
+            }
+          }
+        } else {
           clearActiveSession();
         }
-        setLastKnownUserId(null);
-        localStorage.removeItem(LAST_AUTH_USER_KEY);
-        setIsSecurityVerified(false);
-        clearSecurityVerification();
+      } catch {
+        // An unavailable or invalid token cannot unlock the app.
       }
+
+      if (currentRevision !== revision || auth.currentUser !== user) return;
+      setCurrentUser(user);
+      setIsSecurityVerified(verified);
       setLoading(false);
     });
 
     return () => {
-      clearTimeout(timeoutId);
+      revision++;
       unsubscribe();
     };
-    // Subscribe once; the callback restores auth state from storage/Firestore.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -489,7 +413,6 @@ export function AuthProvider({ children }) {
     }
 
     try {
-      clearSecurityVerification();
       setIsSecurityVerified(false);
       clearActiveSession();
       sessionStorage.removeItem(CLIENT_SESSION_ID_KEY);
@@ -508,44 +431,18 @@ export function AuthProvider({ children }) {
   }
 
   async function verifySecurityKey(inputKey) {
-    if (!db) throw new Error("Database unavailable.");
+    const user = auth?.currentUser;
+    if (!user) throw new Error("Sign in before verifying your security key.");
 
+    const { customToken } = await requestSecurityKeyVerification(user, inputKey, "login");
+    if (!customToken) throw new Error("Security verification is unavailable.");
+    if (auth.currentUser !== user) throw new Error("Your sign-in changed. Please try again.");
+
+    const credential = await signInWithCustomToken(auth, customToken);
     try {
-      const authenticatedUser = currentUser || auth?.currentUser;
-      if (!authenticatedUser?.uid) {
-        throw new Error("Authentication required.");
-      }
-
-      const securityRef = doc(db, "security", "key");
-      const securitySnap = await getDoc(securityRef);
-
-      if (securitySnap.exists()) {
-        const validKey = securitySnap.data().securityKey;
-        const matched =
-          typeof validKey === "string" &&
-          typeof inputKey === "string" &&
-          validKey.length === inputKey.length &&
-          Array.from(validKey).reduce(
-            (diff, ch, i) => diff | (ch.charCodeAt(0) ^ inputKey.charCodeAt(i)),
-            0
-          ) === 0;
-        if (matched) {
-          const sessionId = await createDeviceSession(authenticatedUser, {
-            secondFactorVerified: true,
-          });
-          setIsSecurityVerified(true);
-          storeSecurityVerification(authenticatedUser.uid);
-          return !!sessionId;
-        }
-      }
-      throw new Error("Invalid Security Key.");
+      await createDeviceSession(credential.user, { secondFactorVerified: true });
     } catch (error) {
-      if (error.message === "Invalid Security Key.") throw error;
-      if (error.message === "Authentication required.") throw error;
-      console.error("Security check failed:", error);
-      throw new Error("Validation failed. Please try again.", {
-        cause: error,
-      });
+      console.warn("Could not record device activity:", error.code || error.name);
     }
   }
 
@@ -571,7 +468,6 @@ export function AuthProvider({ children }) {
     sessionStorage.removeItem(CLIENT_SESSION_ID_KEY);
     sessionStorage.removeItem("appLockUnlockedSession");
     localStorage.removeItem("appLockUnlockedUntil");
-    localStorage.removeItem(LAST_AUTH_USER_KEY);
     localStorage.removeItem("tasks");
     if (currentUser?.uid) {
       localStorage.removeItem(`tasks:${currentUser.uid}`);
@@ -586,9 +482,7 @@ export function AuthProvider({ children }) {
         console.warn("Could not clear legacy caches on logout:", e);
       }
     }
-    setLastKnownUserId(null);
     setIsSecurityVerified(false);
-    clearSecurityVerification();
     return signOut(auth);
   }
 
@@ -610,7 +504,6 @@ export function AuthProvider({ children }) {
   const value = {
     currentUser,
     authLoading: loading,
-    lastKnownUserId,
     isSecurityVerified,
     login,
     verifySecurityKey,

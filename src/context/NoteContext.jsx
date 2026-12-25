@@ -21,7 +21,8 @@ export function useNotes() {
 export function NoteProvider({ children }) {
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const { currentUser } = useAuth();
+  const { currentUser: user, isSecurityVerified } = useAuth();
+  const currentUser = isSecurityVerified ? user : null;
 
 
 

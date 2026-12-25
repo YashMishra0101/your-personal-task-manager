@@ -4,38 +4,25 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { LockKeyhole, ArrowRight, Loader, LogOut } from "lucide-react";
 
 export default function SecurityKey() {
-  const { verifySecurityKey, logout } = useAuth();
+  const { verifySecurityKey } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { email } = location.state || {};
   const [key, setKey] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [attemptsLeft, setAttemptsLeft] = useState(3);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!key.trim()) return;
+    if (loading || !key.trim()) return;
 
     setError("");
     setLoading(true);
 
     try {
       await verifySecurityKey(key.trim());
-      navigate("/");
     } catch (err) {
-      const newAttemptsLeft = attemptsLeft - 1;
-      setAttemptsLeft(newAttemptsLeft);
-
-      if (newAttemptsLeft <= 0) {
-        await logout();
-        navigate("/login");
-      } else {
-        setError(
-          `Invalid Security Key. You have ${newAttemptsLeft} attempt${newAttemptsLeft === 1 ? "" : "s"
-          } left.`
-        );
-      }
+      setError(err.message || "Security verification failed.");
     } finally {
       setLoading(false);
     }
@@ -67,7 +54,9 @@ export default function SecurityKey() {
             <div className="relative group">
               <input
                 type="password"
+                aria-label="Security key"
                 placeholder="Enter Security Key"
+                maxLength={256}
                 value={key}
                 onChange={(e) => setKey(e.target.value)}
                 className="w-full pl-6 pr-6 py-5 rounded-2xl bg-surface border-2 border-border/50 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all text-lg tracking-widest font-mono text-center placeholder:text-muted-foreground placeholder:font-sans placeholder:tracking-normal group-hover:border-primary/30"
@@ -76,7 +65,7 @@ export default function SecurityKey() {
               />
             </div>
             {error && (
-              <p className="text-sm font-bold text-danger text-center animate-in fade-in slide-in-from-top-1">
+              <p role="alert" className="text-sm font-bold text-danger text-center animate-in fade-in slide-in-from-top-1">
                 {error}
               </p>
             )}
@@ -102,6 +91,7 @@ export default function SecurityKey() {
 
           <button
             type="button"
+            disabled={loading}
             onClick={handleBackToLogin}
             className="w-full mt-4 py-3 rounded-2xl bg-muted/30 text-muted-foreground font-medium hover:bg-muted/50 hover:text-foreground transition-all flex items-center justify-center gap-2 group"
           >
