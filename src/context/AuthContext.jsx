@@ -50,9 +50,7 @@ export function AuthProvider({ children }) {
   const [deviceSessions, setDeviceSessions] = useState([]);
   const [deviceSessionsLoading, setDeviceSessionsLoading] = useState(true);
   const [deduplicatedSessionsCount, setDeduplicatedSessionsCount] = useState(0);
-  const [activeSessionId, setActiveSessionId] = useState(
-    localStorage.getItem(ACTIVE_SESSION_ID_KEY) || null
-  );
+  const [activeSessionId, setActiveSessionId] = useState(null);
   const duplicateCleanupInFlightRef = useRef(false);
 
   function getStoredActiveSessionId(userId) {
@@ -74,53 +72,6 @@ export function AuthProvider({ children }) {
     setActiveSessionId(null);
   }
 
-  function timestampToMillis(value) {
-    if (!value) return null;
-    if (value.toDate) return value.toDate().getTime();
-    if (typeof value.seconds === "number") return value.seconds * 1000;
-
-    const parsed = new Date(value).getTime();
-    return Number.isNaN(parsed) ? null : parsed;
-  }
-
-  function isSessionExpired(session) {
-    const expiresAt = timestampToMillis(session.expiresAt);
-    return !!expiresAt && expiresAt <= Date.now();
-  }
-
-  async function restoreVerifiedSession(user) {
-    const storedSessionId = getStoredActiveSessionId(user.uid);
-    if (!db || !storedSessionId) {
-      // Firebase token verification is independent of device activity tracking.
-      return true;
-    }
-
-    try {
-      const sessionSnap = await getDoc(doc(db, "deviceSessions", storedSessionId));
-      if (auth.currentUser !== user) return false;
-      if (sessionSnap.exists()) {
-        const session = sessionSnap.data();
-        const wrongOwner = session.userId !== user.uid;
-        const remotelyLoggedOut = session.status !== "active";
-
-        if (wrongOwner || remotelyLoggedOut || isSessionExpired(session)) {
-          clearActiveSession();
-          return false;
-        }
-      }
-
-      storeActiveSession(user.uid, storedSessionId);
-      return true;
-    } catch (error) {
-      if (auth.currentUser !== user) return false;
-      if (error?.code === "permission-denied") {
-        clearActiveSession();
-        return false;
-      }
-      return true;
-    }
-  }
-
   function getOrCreateClientSessionId(userId) {
     let existing = sessionStorage.getItem(CLIENT_SESSION_ID_KEY);
     if (existing) return existing;
@@ -134,13 +85,7 @@ export function AuthProvider({ children }) {
     return generated;
   }
 
-  async function createDeviceSession(
-    user,
-    { secondFactorVerified = false } = {}
-  ) {
-    if (!db || !user) return null;
-    if (!secondFactorVerified) return null;
-
+  async function createDeviceSession(user) {
     // Derive the idempotency key for this browser tab session.
     // getOrCreateClientSessionId writes to sessionStorage on first call, so any
     // concurrent caller (e.g. StrictMode's second mount) will read the same key.
@@ -167,19 +112,24 @@ export function AuthProvider({ children }) {
           const existing = existingSnap.docs[0];
           const existingData = existing.data();
 
-          if (existingData.status !== "logged_out") {
+          if (auth.currentUser !== user) return null;
+          if (existingData.status === "active" || existingData.status === "expired") {
             await updateDoc(existing.ref, {
+              status: "active",
               authenticationState: "fully_authenticated",
               passwordVerified: true,
               securityKeyVerified: true,
               lastSeenAt: serverTimestamp(),
               expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+              logoutAt: null,
+              logoutReason: null,
             });
-            storeActiveSession(user.uid, existing.id);
+            if (auth.currentUser === user) storeActiveSession(user.uid, existing.id);
             return existing.id;
           }
         }
 
+        if (auth.currentUser !== user) return null;
         // No existing active session — create one
         const metadata = getDeviceMetadata();
         const now = Date.now();
@@ -203,7 +153,7 @@ export function AuthProvider({ children }) {
           ...metadata,
         });
 
-        storeActiveSession(user.uid, docRef.id);
+        if (auth.currentUser === user) storeActiveSession(user.uid, docRef.id);
         return docRef.id;
       } finally {
         // Release the lock so fresh logins after logout start a new promise
@@ -242,12 +192,7 @@ export function AuthProvider({ children }) {
       try {
         if (user) {
           const token = await user.getIdTokenResult();
-          if (token.signInProvider === "custom" && token.claims.appSecurityVerified === true) {
-            verified = await restoreVerifiedSession(user);
-            if (!verified && currentRevision === revision && auth.currentUser === user) {
-              await signOut(auth);
-            }
-          }
+          verified = token.signInProvider === "custom" && token.claims.appSecurityVerified === true;
         } else {
           clearActiveSession();
         }
@@ -267,6 +212,41 @@ export function AuthProvider({ children }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!db || !currentUser || !isSecurityVerified) return;
+
+    let cancelled = false;
+    async function restoreDeviceActivity() {
+      try {
+        const storedId = getStoredActiveSessionId(currentUser.uid);
+        if (storedId) {
+          const snapshot = await getDoc(doc(db, "deviceSessions", storedId));
+          if (cancelled || auth.currentUser !== currentUser) return;
+          const session = snapshot.data();
+          if (session?.userId === currentUser.uid &&
+              (session.status === "active" || session.status === "expired")) {
+            storeActiveSession(currentUser.uid, storedId);
+            return;
+          }
+        }
+        if (!cancelled && auth.currentUser === currentUser) {
+          await createDeviceSession(currentUser);
+        }
+      } catch (error) {
+        if (!cancelled) console.warn("Could not restore device activity:", error.code || error.name);
+      }
+    }
+
+    restoreDeviceActivity();
+    window.addEventListener("online", restoreDeviceActivity);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("online", restoreDeviceActivity);
+    };
+    // Device activity updates independently of Firebase sign-in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser, isSecurityVerified]);
 
   useEffect(() => {
     if (!db || !currentUser || !isSecurityVerified) {
@@ -381,6 +361,8 @@ export function AuthProvider({ children }) {
           status: "active",
           lastSeenAt: serverTimestamp(),
           expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+          logoutAt: null,
+          logoutReason: null,
         });
       } catch (error) {
         console.error("Session heartbeat failed:", error);
@@ -438,12 +420,7 @@ export function AuthProvider({ children }) {
     if (!customToken) throw new Error("Security verification is unavailable.");
     if (auth.currentUser !== user) throw new Error("Your sign-in changed. Please try again.");
 
-    const credential = await signInWithCustomToken(auth, customToken);
-    try {
-      await createDeviceSession(credential.user, { secondFactorVerified: true });
-    } catch (error) {
-      console.warn("Could not record device activity:", error.code || error.name);
-    }
+    await signInWithCustomToken(auth, customToken);
   }
 
   async function signup() {
