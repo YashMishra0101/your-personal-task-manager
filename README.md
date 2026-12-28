@@ -14,7 +14,7 @@
 [![Firebase](https://img.shields.io/badge/Firebase-ffca28?style=for-the-badge&logo=firebase&logoColor=black)](https://firebase.google.com)
 <br/>
 [![License](https://img.shields.io/badge/License-MIT--Style_with_Attribution-green?style=for-the-badge)](LICENSE)
-[![Public Repository](https://img.shields.io/badge/Repository-Public-111827?style=for-the-badge)](https://github.com/YashMishra0101/your-personal-task-manager)
+[![Open Source Repository](https://img.shields.io/badge/Repository-Open_Source-111827?style=for-the-badge)](https://github.com/YashMishra0101/your-personal-task-manager)
 
 </div>
 
@@ -41,7 +41,7 @@
 
 A self-hosted personal task manager for one account per deployment. Organize tasks, take notes, and track focus sessions from your browser or an installed web app.
 
-> **Born from personal necessity** — not just a project, but my **daily driver**. It's a tool I couldn’t find elsewhere, so I built it to solve my own needs and actively use it every day.
+> **Born from personal necessity**, this task manager was built with **privacy and security** in mind. It keeps my tasks and notes private and runs without ads or usage analytics. It's a tool I couldn’t find elsewhere, so I built it to solve my own needs and actively use it every day.
 
 ---
 
